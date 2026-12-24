@@ -895,6 +895,7 @@ tr:hover .measure-del{opacity:1;}
   </div>
   <div class="sidebar-section">Main</div>
   <button class="nav-item" data-view="ideals"><span class="nav-icon">★</span> Ideals</button>
+  <button class="nav-item" data-view="yeargoals"><span class="nav-icon">◉</span> Yearly Goals</button>
   <button class="nav-item" data-view="overview"><span class="nav-icon">◈</span> Overview</button>
   <button class="nav-item" data-view="vision"><span class="nav-icon">◎</span> Vision &amp; Goals</button>
   <button class="nav-item" data-view="monthly"><span class="nav-icon">◷</span> Monthly Goals</button>
@@ -919,6 +920,7 @@ tr:hover .measure-del{opacity:1;}
 
   <!-- IDEALS (filled in by the Ideals script) -->
   <div id="view-ideals" style="display:none;"></div>
+  <div id="view-yeargoals" style="display:none;"></div>
 
   <!-- OVERVIEW -->
   <div id="view-overview" class="content" style="display:none;">
@@ -2419,7 +2421,7 @@ document.addEventListener('click', function(e) {
 const _origShowView = showView;
 showView = function(v) {
   ensureMonths();
-  ['overview','vision','week','monthly','ideals'].forEach(id => {
+  ['overview','vision','week','monthly','ideals','yeargoals'].forEach(id => {
     const el = document.getElementById('view-'+id); if(el) el.style.display='none';
   });
   curView = v;
@@ -2429,6 +2431,7 @@ showView = function(v) {
   else if (v==='week') renderWeek(curWeek);
   else if (v==='monthly') renderMonthly();
   else if (v==='ideals' && window.renderIdeals) window.renderIdeals();
+  else if (v==='yeargoals' && window.renderYearGoals) window.renderYearGoals();
   buildSidebar();
   try { window.dispatchEvent(new CustomEvent('wy:view', { detail: { view: v } })); } catch(e) {}
 };
@@ -4454,6 +4457,24 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
 .idl-loose .idl-goal{cursor:default;}
 .idl-hint{font-size:12px;color:#7c796f;margin-top:10px;line-height:1.55;}
 
+/* ── Yearly Goals page ── */
+.yg-count{font-size:12px;color:#8b887e;margin:-4px 0 12px;}
+.yg-row{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;transition:border-color .15s;}
+.yg-row:hover{border-color:#3a3a34;}
+.yg-row.has-ideal{box-shadow:inset 3px 0 0 var(--ic);}
+.yg-row .sort-handle{margin-top:3px;}
+.yg-row .idl-tick{margin-top:2px;}
+.yg-row .ideal-chip{margin-top:2px;}
+.yg-text{flex:1;min-width:0;background:none;border:none;outline:none;color:var(--text);font-size:15px;line-height:1.5;resize:none;font-family:var(--font-body);min-height:22px;overflow:hidden;padding:0;}
+.yg-text::placeholder{color:#5f5c54;}
+.yg-text.done{text-decoration:line-through;color:var(--text3);}
+.yg-del{background:none;border:none;color:var(--text3);font-size:17px;line-height:1;padding:2px 4px;opacity:0;transition:opacity .15s;}
+.yg-row:hover .yg-del{opacity:1;}
+.yg-del:hover{color:var(--red);}
+@media (hover:none){.yg-del{opacity:.55;}}
+@media (max-width:760px){.yg-row{flex-wrap:wrap;}.yg-text{flex:1 1 calc(100% - 80px);}.yg-row .ideal-chip{margin-left:52px;}}
+
+
 /* ── Overview: ideals → goals ── */
 .ov-ideals-h{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 10px;}
 .ov-ideals-h div{font-size:11px;font-weight:600;color:#8b887e;text-transform:uppercase;letter-spacing:1.2px;}
@@ -4522,6 +4543,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
   let S = load();
   const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch(e) {} };
   const list = y => (S.years[y] && S.years[y].ideals) || [];
+  const ygoals = y => (S.years[y] && S.years[y].goals) || [];
+  const yearsList = () => [...new Set([2026, 2027, focusYear(), ...Object.keys(S.years).map(Number)])].filter(y => W.qIds().some(id => yearOfQ(id) === y) || list(y).length || ygoals(y).length).sort();
   const yearRec = y => (S.years[y] = S.years[y] || { ideals: [] });
   const find = id => { if (!id) return null; for (const y in S.years) { const i = list(y).find(x => x.id === id); if (i) return i; } return null; };
   const nextColor = y => { const used = list(y).map(i => i.c); return PAL.find(c => !used.includes(c)) || PAL[list(y).length % PAL.length]; };
@@ -4606,9 +4629,10 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
   function closePicker(){ if (pick) { pick.el.remove(); pick = null; } }
   function openPicker(btn){
     closePicker();
-    const d = btn.dataset, ctx = { ik: d.ik, i: +d.i, w: +d.w, g: +d.g, mi: +d.mi, gi: +d.gi, day: d.day, bi: +d.bi };
-    const q = W.data, y = yearOfQ(W.qid), ideals = list(y);
-    const cur = ctx.ik === 'q' ? (q.goals[ctx.i] || {}).ideal
+    const d = btn.dataset, ctx = { ik: d.ik, i: +d.i, w: +d.w, g: +d.g, mi: +d.mi, gi: +d.gi, day: d.day, bi: +d.bi, y: +d.y };
+    const q = W.data, y = d.y ? +d.y : yearOfQ(W.qid), ideals = list(y);
+    const cur = ctx.ik === 'y' ? (ygoals(y)[ctx.i] || {}).ideal
+      : ctx.ik === 'q' ? (q.goals[ctx.i] || {}).ideal
       : ctx.ik === 'm' ? ((q.months[ctx.mi] || { goals: [] }).goals[ctx.gi] || {}).ideal
       : ctx.ik === 'w' ? ((q.weeks[ctx.w] || { goals: [] }).goals[ctx.g] || {}).ideal
       : (((q.weeks[ctx.w] || {}).days || {})[ctx.day] || [])[ctx.bi]?.ideal;
@@ -4627,6 +4651,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     el.querySelector('button')?.focus({ preventScroll: true });
   }
   function setIdeal(ctx, id){
+    if (ctx.ik === 'y') { const g = ygoals(ctx.y)[ctx.i]; if (!g) return; if (id) g.ideal = id; else delete g.ideal; save(); W.show(W.curView); return; }
     const q = W.data; let o = null;
     if (ctx.ik === 'q') o = q.goals[ctx.i];
     else if (ctx.ik === 'm') o = q.months[ctx.mi] && q.months[ctx.mi].goals[ctx.gi];
@@ -4773,7 +4798,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
   }
   function render(){
     const host = $('view-ideals'); if (!host) return;
-    const years = [...new Set([2026, 2027, focusYear(), ...Object.keys(S.years).map(Number)])].filter(y => W.qIds().some(id => yearOfQ(id) === y) || list(y).length).sort();
+    const years = yearsList();
     const y = viewYear || focusYear(), ideals = list(y);
     const qid = quarterFor(y), q = qid ? W.all.quarters[qid] : null;
     const live = q === W.data ? (W.liveWeekIdx() >= 0 ? W.liveWeekIdx() : W.curWeek) : 0;
@@ -4788,6 +4813,9 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
           <input class="idl-name" data-f="text" value="${esc(i.text)}" placeholder="e.g. A man of deen · Strong and healthy · Financially free" aria-label="Ideal"/>
           <button type="button" class="idl-del" data-del="${i.id}">Remove</button></div>
         <textarea class="idl-note" data-f="note" rows="1" placeholder="What does living this look like day to day?" aria-label="What living this ideal looks like">${esc(i.note)}</textarea>
+        ${(() => { const yg = ygoals(y).map((g, gi) => ({ g, gi })).filter(x => x.g.ideal === i.id);
+          return `<div class="idl-sec"><h5>${y} goals</h5>${yg.length ? yg.map(x => `<div class="idl-goal" data-open="yeargoals"><button type="button" class="idl-tick${x.g.done ? ' on' : ''}" data-ytick="${y}:${x.gi}" aria-label="Mark done">✓</button><span class="t${x.g.done ? ' done' : ''}">${esc(x.g.text || 'Untitled goal')}</span></div>`).join('')
+            : `<div class="idl-empty">No ${y} goal for this ideal yet.</div>`}</div>`; })()}
         ${q ? `<div class="idl-score"><span><b>${qg.length}</b>${qg.length === 1 ? 'quarterly goal' : 'quarterly goals'}</span><span><b>${mg.length}</b>monthly</span><span><b>${c.d}/${c.n}</b>done this week</span></div>
         <div class="idl-sec"><h5>${W.qLabel(qid)} goals</h5>${qg.length ? qg.map(x => { const p = goalProgress(q, x.gi), pct = p.n ? Math.round(100 * p.d / p.n) : 0;
             return `<div class="idl-goal" data-open="vision" data-q="${qid}"><span class="t">${esc(x.g.text || 'Untitled goal')}</span>${p.n ? `<span class="m">${p.d}/${p.n}</span><div class="idl-bar"><div style="width:${pct}%"></div></div>` : `<span class="m">no weekly goals linked</span>`}</div>`; }).join('')
@@ -4801,8 +4829,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     host.innerHTML = `<div class="idl-wrap">
       <div class="idl-head"><div class="idl-title">Your <em>${y}</em> ideals</div>
         <div class="idl-years">${years.map(v => `<button type="button" data-year="${v}" class="${v === y ? 'on' : ''}">${v}</button>`).join('')}</div></div>
-      <p class="idl-sub">Who you're becoming this year. Keep it to a few. Every goal below them, quarterly, monthly, weekly and daily, should serve one of these.</p>
-      <div class="idl-ladder"><b>Ideals</b><span>→</span>Quarter<span>→</span>Month<span>→</span>Week<span>→</span>Day</div>
+      <p class="idl-sub">Who you're becoming this year. Keep it to a few. Every goal below them, yearly, quarterly, monthly, weekly and daily, should serve one of these.</p>
+      <div class="idl-ladder"><b>Ideals</b><span>→</span>Year<span>→</span>Quarter<span>→</span>Month<span>→</span>Week<span>→</span>Day</div>
       ${body}
       <button type="button" class="idl-add" data-addideal="1">+ Add an ideal${ideals.length ? '' : ` for ${y}`}</button>
       ${!ideals.length && prevIdeals.length ? `<div class="idl-actions" style="justify-content:center"><button type="button" class="idl-btn" data-copyprev="1">Start from my ${y - 1} ideals</button></div>` : ''}
@@ -4812,6 +4840,56 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     host.querySelectorAll('.idl-note').forEach(fit);
   }
   window.renderIdeals = render;
+
+  // ── Yearly Goals page ──
+  let ygYear = null;
+  function renderYG(){
+    const host = $('view-yeargoals'); if (!host) return;
+    const y = ygYear || focusYear(), gs = ygoals(y), hasIdeals = list(y).length, done = gs.filter(g => g.done).length;
+    host.innerHTML = `<div class="idl-wrap">
+      <div class="idl-head"><div class="idl-title">Your <em>${y}</em> goals</div>
+        <div class="idl-years">${yearsList().map(v => `<button type="button" data-ygyear="${v}" class="${v === y ? 'on' : ''}">${v}</button>`).join('')}</div></div>
+      <p class="idl-sub">What you want done by the end of ${y}. Tag each one with the ideal it serves. Your quarterly goals are the steps towards them.</p>
+      ${gs.length ? `<div class="yg-count">${done} of ${gs.length} done</div>` : ''}
+      <div class="yg-list">${gs.map((g, gi) => { const i = find(g.ideal);
+        return `<div class="yg-row${i ? ' has-ideal' : ''}" ${i ? `style="--ic:${i.c}"` : ''} data-gi="${gi}">
+          <span class="sort-handle" data-sort="yg" title="Drag to reorder" aria-label="Drag to reorder">⋮⋮</span>
+          <button type="button" class="idl-tick${g.done ? ' on' : ''}" data-ygtick="${gi}" aria-label="Mark done">✓</button>
+          <textarea class="yg-text${g.done ? ' done' : ''}" rows="1" data-gi="${gi}" placeholder="A goal for ${y}…" aria-label="Yearly goal">${esc(g.text)}</textarea>
+          ${chip({ id: g.ideal }, `data-ik="y" data-y="${y}" data-i="${gi}"`)}
+          <button type="button" class="yg-del" data-ygdel="${gi}" aria-label="Delete goal">×</button></div>`; }).join('')}</div>
+      <button type="button" class="idl-add" data-addyg="1">+ Add a ${y} goal</button>
+      ${!hasIdeals ? `<p class="idl-hint" style="text-align:center">Write your ${y} ideals on the <a href="#" data-goideal="" style="color:var(--amber)">Ideals</a> page to tag goals with them.</p>` : ''}
+    </div>`;
+    host.querySelectorAll('.yg-text').forEach(fit);
+  }
+  window.renderYearGoals = renderYG;
+  const ygHost = $('view-yeargoals');
+  if (ygHost) {
+    ygHost.addEventListener('input', e => {
+      const ta = e.target.closest('.yg-text'); if (!ta) return;
+      const g = ygoals(ygYear || focusYear())[+ta.dataset.gi]; if (!g) return;
+      g.text = ta.value; fit(ta); save();
+    });
+    ygHost.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.yg-text')) { e.preventDefault(); e.target.blur(); } });
+    ygHost.addEventListener('click', e => {
+      const t = e.target, y = ygYear || focusYear();
+      const yb = t.closest('[data-ygyear]'); if (yb) { ygYear = +yb.dataset.ygyear; renderYG(); return; }
+      if (t.closest('[data-addyg]')) {
+        const r = yearRec(y); r.goals = r.goals || []; r.goals.push({ id: 'yg' + Date.now().toString(36), text: '', done: false }); save(); ygYear = y; renderYG();
+        setTimeout(() => { const all = ygHost.querySelectorAll('.yg-text'); const last = all[all.length - 1]; if (last) { last.scrollIntoView({ block: 'center' }); last.focus(); } }, 30);
+        return;
+      }
+      const tk = t.closest('[data-ygtick]');
+      if (tk) { const gi = +tk.dataset.ygtick, g = ygoals(y)[gi]; if (!g) return; g.done = !g.done; save(); renderYG();
+        if (g.done) { const n = ygHost.querySelector(`[data-ygtick="${gi}"]`); if (n) celebrate(n); } return; }
+      const del = t.closest('[data-ygdel]');
+      if (del) { const r = yearRec(y); r.goals = (r.goals || []).filter((_, i) => i !== +del.dataset.ygdel); save(); renderYG(); }
+    });
+  }
+  if (window.plannerSortable) plannerSortable({ handle: '[data-sort="yg"]', item: '.yg-row', onMove: ({ from, to }) => {
+    const r = yearRec(ygYear || focusYear()); r.goals = r.goals || []; const [x] = r.goals.splice(from, 1); r.goals.splice(to, 0, x); save(); renderYG();
+  } });
   const fit = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
 
   const vHost = $('view-ideals');
@@ -4825,6 +4903,9 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     vHost.addEventListener('click', e => {
       const t = e.target;
       const yb = t.closest('[data-year]'); if (yb) { viewYear = +yb.dataset.year; render(); return; }
+      const yt = t.closest('[data-ytick]');
+      if (yt) { const [yy, gi] = yt.dataset.ytick.split(':').map(Number), g = ygoals(yy)[gi]; if (!g) return; g.done = !g.done; save(); render();
+        if (g.done) { const n = vHost.querySelector(`[data-ytick="${yy}:${gi}"]`); if (n) celebrate(n); } return; }
       const y = viewYear || focusYear();
       if (t.closest('[data-addideal]')) {
         const id = 'id' + Date.now().toString(36);
@@ -4915,6 +4996,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     decorQ(); decorW(); decorM(); decorB(); strip(); weekNav(); banner(); visionNote();
     if (W.curView === 'overview') overview();
     if (W.curView === 'ideals' && !typing()) render();
+    if (W.curView === 'yeargoals' && !typing()) renderYG();
     cover();
   }
   addEventListener('wy:view', e => { closePicker(); const v = e.detail && e.detail.view;
@@ -4924,6 +5006,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
   addEventListener('storage', e => { if (e.key === K) { S = load(); refreshAll(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { banner(); weekNav(); } });
   // the Ideals page lives in the sidebar like the other views; scroll to its top when opened
+  document.querySelector('.nav-item[data-view="yeargoals"]')?.addEventListener('click', () => { ygYear = null; const m = document.querySelector('#wy-panel .main'); if (m) m.scrollTop = 0; }, true);
   document.querySelector('.nav-item[data-view="ideals"]')?.addEventListener('click', () => { viewYear = null; const m = document.querySelector('#wy-panel .main'); if (m) m.scrollTop = 0; }, true);
   refreshAll();
 })();
