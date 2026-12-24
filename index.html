@@ -3238,7 +3238,7 @@ function doGet(e) {
     $('cdList').querySelectorAll('[data-act]').forEach(b => b.onclick = e => {
       const id = b.closest('.cd-item').dataset.id, it = store.items.find(x => x.id === id);
       if (!it) return;
-      if (b.dataset.act === 'done') { it.done = !it.done; it.doneOn = it.done ? iso(today()) : null; save(DK, store); renderAll(); toast(it.done ? 'Nice — marked done' : 'Moved back to open'); }
+      if (b.dataset.act === 'done') { it.done = !it.done; it.doneOn = it.done ? iso(today()) : null; save(DK, store); renderAll(); toast(it.done ? 'Marked done' : 'Moved back to open'); }
       if (b.dataset.act === 'edit') { openForm(it); $('cdForm').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
       if (b.dataset.act === 'del' && confirm('Delete "' + it.title + '"?')) { store.items = store.items.filter(x => x.id !== id); save(DK, store); renderAll(); toast('Deleted'); }
     });
@@ -4346,19 +4346,13 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
 .panel.active{animation:wyFade .2s ease both;}
 @keyframes wyPop{0%{transform:scale(.6);}55%{transform:scale(1.2);}100%{transform:scale(1);}}
 .wy-pop{animation:wyPop .4s cubic-bezier(.3,1.5,.5,1);}
-@keyframes wyGlow{0%{box-shadow:0 0 0 0 rgba(74,158,106,.5);}100%{box-shadow:0 0 0 12px rgba(74,158,106,0);}}
-.wy-glow{animation:wyGlow .7s ease-out;}
-.wy-spark{position:fixed;left:0;top:0;width:6px;height:6px;border-radius:50%;pointer-events:none;z-index:30000;}
-.wy-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);opacity:0;background:#1f1f1b;border:1px solid #3a3a33;color:#e8e6df;padding:11px 18px;border-radius:999px;font-family:var(--font-body);font-size:13.5px;z-index:30001;transition:opacity .3s,transform .35s cubic-bezier(.2,.9,.3,1.2);box-shadow:0 12px 30px rgba(0,0,0,.45);pointer-events:none;white-space:nowrap;}
-.wy-toast.show{opacity:1;transform:translate(-50%,0);}
-.wy-toast b{color:#d4a853;font-weight:600;}
 .wgoal-check,.tactic-check,.mg-check{transition:transform .12s,background .2s,border-color .2s;}
 .wgoal-check:active,.tactic-check:active,.mg-check:active{transform:scale(.86);}
 .wgoal-check:hover,.tactic-check:hover,.mg-check:hover{border-color:var(--green);}
 .block-item{transition:background .2s,border-color .2s,transform .12s;}
 .block-item:active{transform:scale(.97);}
 .tsb-fill,.q-goal-track-bar{transition:width .5s cubic-bezier(.2,.8,.2,1),background .3s;}
-@media (prefers-reduced-motion:reduce){#wy-panel [id^="view-"],.panel.active,.wy-pop,.wy-glow{animation:none!important;}.wy-toast{transition:opacity .2s;}}
+@media (prefers-reduced-motion:reduce){#wy-panel [id^="view-"],.panel.active,.wy-pop{animation:none!important;}}
 
 /* ── weekly goals: one per line, so the goal and its ideal / quarter / month tags all fit ── */
 .weekly-goals-grid{grid-template-columns:1fr;gap:7px;}
@@ -4503,7 +4497,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
   .idl-strip{margin-top:10px;}
   .wk-nav{margin-left:8px;}
   .wk-nav button{height:32px;min-width:32px;}
-  .wy-toast{bottom:calc(74px + env(safe-area-inset-bottom));}
   .wy13{padding:16px;}
   .wy13 h3{font-size:20px;}
   .ov-ideals{grid-template-columns:1fr;}
@@ -4723,13 +4716,13 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     let html = '';
     if (ph === 'review') {
       const fy = focusYear(), nlbl = nq ? W.qLabel(nq) : 'next quarter', nstart = nq ? fmtDay(W.all.quarters[nq].startDate) : '';
-      html = `<div class="k">Week 13 · review &amp; reset</div><h3>${lbl} is done. Well played.</h3>
-        <p>This is your 13th week: a breather before the next 12. Finish your Week 12 review, decide what to carry forward, then set ${fy !== yearOfQ(W.qid) ? `your <b>${fy} ideals</b> and ` : ''}the ${nlbl} goals that serve them.${nstart ? ` ${nlbl} starts ${nstart}.` : ''}</p>
+      html = `<div class="k">Week 13 · review &amp; reset</div><h3>${lbl} has ended</h3>
+        <p>Finish your Week 12 review, decide what to carry forward, then set ${fy !== yearOfQ(W.qid) ? `your <b>${fy} ideals</b> and ` : ''}the ${nlbl} goals that serve them.${nstart ? ` ${nlbl} starts ${nstart}.` : ''}</p>
         <div class="row"><button class="btn btn-primary" data-b13="ideals">${list(fy).length ? 'Review my ' + fy + ' ideals' : 'Write my ' + fy + ' ideals'}</button>${nq ? `<button class="btn btn-ghost" data-b13="plan">Plan ${nlbl} →</button>` : ''}<button class="btn btn-ghost" data-b13="w12">Week 12 review</button></div>`;
     } else if (ph === 'before') {
       const days = Math.ceil((new Date(q.startDate) - new Date()) / 864e5);
       if (days <= 35) html = `<div class="k">Coming up</div><h3>${lbl} starts ${fmtDay(q.startDate)}</h3>
-        <p>Plan it now: pick 3–5 quarterly goals, and tie each one to an ideal so the next 12 weeks pull in one direction.</p>
+        <p>Set 3–5 quarterly goals and link each one to an ideal.</p>
         <div class="row"><button class="btn btn-primary" data-b13="goals">Set ${lbl} goals</button><button class="btn btn-ghost" data-b13="ideals">See my ideals</button></div>`;
     }
     ['view-overview', 'view-week'].forEach(vid => {
@@ -4849,7 +4842,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
       if (tick) {
         const [w, gi] = tick.dataset.tick.split(':').map(Number), q = W.all.quarters[tick.dataset.q], g = q && q.weeks[w] && q.weeks[w].goals[gi]; if (!g) return;
         const was = g.done; g.done = !g.done; W.save(); render();
-        if (!was) { const n = vHost.querySelector(`[data-tick="${w}:${gi}"]`); if (n) celebrate(n, e.clientX, e.clientY); }
+        if (!was) { const n = vHost.querySelector(`[data-tick="${w}:${gi}"]`); if (n) celebrate(n); }
         return;
       }
       const addQ = t.closest('[data-addq]'), addW = t.closest('[data-addw]');
@@ -4890,35 +4883,12 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
   }
   const cv = $('cover'); if (cv) new MutationObserver(cover).observe(cv, { childList: true });
 
-  // ── little rewards for ticking things off ──
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let toastT;
-  function toast(html){
-    let t = $('wyToast'); if (!t) { t = document.createElement('div'); t.id = 'wyToast'; t.className = 'wy-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-    t.innerHTML = html; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600);
-  }
-  function sparks(x, y, many){
-    if (calm || !document.body.animate) return;
-    const cols = ['#d4a853', '#f0c060', '#4a9e6a', '#7fc79a', '#e8e6df'], n = many ? 22 : 9;
-    for (let k = 0; k < n; k++) {
-      const s = document.createElement('div'); s.className = 'wy-spark'; s.style.background = cols[k % cols.length];
-      document.body.appendChild(s);
-      const a = Math.random() * Math.PI * 2, d = (many ? 50 : 26) + Math.random() * (many ? 70 : 26);
-      s.animate([{ transform: `translate(${x - 3}px,${y - 3}px) scale(1)`, opacity: 1 }, { transform: `translate(${x - 3 + Math.cos(a) * d}px,${y - 3 + Math.sin(a) * d}px) scale(.3)`, opacity: 0 }],
-        { duration: 520 + Math.random() * 260, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => s.remove();
-    }
-  }
-  function celebrate(el, x, y, many){
-    el.classList.remove('wy-pop'); void el.offsetWidth; el.classList.add('wy-pop');
-    if (!x && !y) { const r = el.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
-    sparks(x, y, many);
-    try { navigator.vibrate && navigator.vibrate(many ? [12, 40, 18] : 10); } catch(e) {}
-  }
+  // ── a small pop on the box you just ticked (no messages, sparkles or vibration) ──
+  function celebrate(el){ el.classList.remove('wy-pop'); void el.offsetWidth; el.classList.add('wy-pop'); }
   const ON = el => el && (el.classList.contains('checked') || el.classList.contains('done') || el.classList.contains('done-block') || el.classList.contains('on'));
   document.addEventListener('click', e => {
     const t = e.target.closest('.wgoal-check,.tactic-check,.tactic-plus,.mg-check,.hb-day,.block-item'); if (!t || t.disabled) return;
     if (t.matches('.block-item') && e.target.closest('.sort-handle,.ideal-chip')) return;
-    const x = e.clientX, y = e.clientY;
     let find2, before;
     if (t.matches('.block-item')) {
       const col = t.closest('.day-col'), day = col && col.dataset.day, bi = [...col.querySelectorAll('.block-item')].indexOf(t);
@@ -4936,17 +4906,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
       const n = find2() || t;
       const now = t.matches('.tactic-plus') ? /Done/.test(n.textContent) : ON(n);
       if (!now || before) return;
-      const target = n.matches('.hb-day') ? (n.querySelector('i') || n) : n;
-      if (n.matches('.wgoal-check')) {
-        const all = document.querySelectorAll('#weeklyGoalsList .wgoal-check'), done = document.querySelectorAll('#weeklyGoalsList .wgoal-check.checked');
-        if (all.length > 1 && all.length === done.length) { celebrate(target, x, y, true); toast('Every weekly goal done. <b>That\'s the week won.</b>'); return; }
-        const row = n.closest('.wgoal-row'); if (row) { row.classList.remove('wy-glow'); void row.offsetWidth; row.classList.add('wy-glow'); }
-      }
-      if (n.matches('.tactic-check') || t.matches('.tactic-plus')) {
-        const pct = document.querySelector('#wyTacticsContainer .tsb-pct');
-        if (pct && pct.textContent.trim() === '100%') { celebrate(target, x, y, true); toast('Every tactic hit this week. <b>Full execution.</b>'); return; }
-      }
-      celebrate(target, x, y);
+      celebrate(n.matches('.hb-day') ? (n.querySelector('i') || n) : n);
     }));
   }, true);
 
