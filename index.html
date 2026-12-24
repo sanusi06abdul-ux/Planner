@@ -69,6 +69,7 @@ body.sort-active,body.sort-active *{cursor:grabbing !important;user-select:none 
   --amber:#d4a853;--amber2:#f0c060;--amber-dim:rgba(212,168,83,0.12);--amber-dim2:rgba(212,168,83,0.06);
   --green:#4a9e6a;--green-dim:rgba(74,158,106,0.15);
   --red:#c0524a;--red-dim:rgba(192,82,74,0.15);
+  --low:#b39a6b;
   --blue:#4a7eb5;--blue-dim:rgba(74,126,181,0.15);
   --font-display:'DM Serif Display',Georgia,serif;--font-body:'DM Sans',system-ui,sans-serif;
   --radius:8px;
@@ -893,6 +894,7 @@ tr:hover .measure-del{opacity:1;}
     <button class="edit-start-btn" id="editStartBtn">✎ Edit start date</button>
   </div>
   <div class="sidebar-section">Main</div>
+  <button class="nav-item" data-view="ideals"><span class="nav-icon">★</span> Ideals</button>
   <button class="nav-item" data-view="overview"><span class="nav-icon">◈</span> Overview</button>
   <button class="nav-item" data-view="vision"><span class="nav-icon">◎</span> Vision &amp; Goals</button>
   <button class="nav-item" data-view="monthly"><span class="nav-icon">◷</span> Monthly Goals</button>
@@ -914,6 +916,9 @@ tr:hover .measure-del{opacity:1;}
 <div class="wy-backdrop" id="wyBackdrop"></div>
 <main class="main">
 <button class="wy-drawer-btn" id="wyDrawerBtn" aria-label="Open weeks and goals menu">☰ <span>Weeks &amp; goals</span></button>
+
+  <!-- IDEALS (filled in by the Ideals script) -->
+  <div id="view-ideals" style="display:none;"></div>
 
   <!-- OVERVIEW -->
   <div id="view-overview" class="content" style="display:none;">
@@ -1011,7 +1016,7 @@ tr:hover .measure-del{opacity:1;}
     <div class="content">
 
       <!-- Weekly Goals -->
-      <div class="card">
+      <div class="card" id="wyWeeklyGoalsCard">
         <div class="card-header">
           <div class="card-title">🎯 &nbsp;Weekly Goals</div>
           <button class="add-btn add-btn-sm" id="addWgoalBtn">+ Add</button>
@@ -1089,6 +1094,7 @@ tr:hover .measure-del{opacity:1;}
   <div class="modal">
     <div class="modal-title">Add Execution Block</div>
     <input class="modal-input" id="blockInput" placeholder="e.g. Deep work: Upwork proposals (9–10am)"/>
+    <select class="modal-select" id="blockIdeal" aria-label="Which ideal does this serve?"><option value="">No ideal</option></select>
     <div class="modal-btns">
       <button class="btn btn-ghost" id="blockCancel">Cancel</button>
       <button class="btn btn-primary" id="blockSave">Add</button>
@@ -1379,7 +1385,7 @@ function weekTacticsScore(w) {
 }
 function tacticColor(s) {
   if (s === null) return 'var(--text3)';
-  if (s >= 85) return 'var(--green)'; if (s >= 65) return 'var(--amber)'; return 'var(--red)';
+  if (s >= 85) return 'var(--green)'; if (s >= 65) return 'var(--amber)'; return 'var(--low)';
 }
 function wyGuessIcon(label) {
   const t = String(label||'').toLowerCase();
@@ -1437,8 +1443,9 @@ function renderTactics(idx) {
              <input class="tactic-num-input" data-i="${i}" data-f="actual" value="${esc(t.actual||'')}" placeholder="Done"/>
              <span class="tactic-num-sep">/</span>
              <input class="tactic-num-input" data-i="${i}" data-f="target" value="${esc(t.target||'')}" placeholder="Target"/>
+             <button class="tactic-plus" data-i="${i}" title="Add one" aria-label="Add one to ${esc(t.name||'this tactic')}">+1</button>
            </div>
-           <div class="tactic-pill" style="background:${sc>0?'rgba(212,168,83,0.1)':'var(--surface2)'};color:${tacticColor(sc)}">${sc}%</div>`
+           <div class="tactic-pill" style="background:${sc>=100?'var(--green-dim)':sc>0?'rgba(212,168,83,0.1)':'var(--surface2)'};color:${tacticColor(sc)}">${sc>=100?'✓ Done':sc+'%'}</div>`
       }
       <button class="tactic-del" data-i="${i}">×</button>`;
     container.appendChild(row);
@@ -1498,6 +1505,12 @@ document.addEventListener('click', function(e) {
     t.actual = (parseFloat(t.actual)||0) >= 1 ? '0' : '1';
     saveData(); renderTactics(curWeek); return;
   }
+  const plus = e.target.closest('.tactic-plus');
+  if (plus && plus.closest('#wyTacticsContainer')) {
+    const t = data.weeks[curWeek].tactics[+plus.dataset.i];
+    t.actual = String((parseFloat(t.actual)||0) + 1);
+    saveData(); renderTactics(curWeek); return;
+  }
   if (e.target.id === 'wyAddTacticBtn') {
     if (!data.weeks[curWeek].tactics) data.weeks[curWeek].tactics = [];
     data.weeks[curWeek].tactics.push({id:'t_'+Date.now(), name:'', icon:'🎯', type:'prop', target:'', actual:''});
@@ -1543,10 +1556,11 @@ function injectTacticsCard(idx) {
     <div class="card-body" style="padding-bottom:12px;">
       <div id="wyTacticsContainer"></div>
     </div>`;
-  // Tactics go first in the week view (above Weekly Goals) so they're the first thing you see
+  // Weekly Goals come first in the week view, then Tactics
   const weekContent = document.querySelector('#view-week .content');
   if (!weekContent) return;
-  weekContent.prepend(card);
+  const wgCard = document.getElementById('wyWeeklyGoalsCard');
+  if (wgCard && wgCard.parentNode === weekContent) wgCard.after(card); else weekContent.prepend(card);
   renderTactics(idx);
 }
 
@@ -1563,21 +1577,50 @@ const SK_OLD = '12wy_q2_2026';
 const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const WEEKS = 12;
 
-// Default quarter start dates for 2026
-const QUARTER_DEFAULTS = {
-  Q1: { label: 'Q1 2026', start: '2026-01-05' },
-  Q2: { label: 'Q2 2026', start: '2026-03-30' },
-  Q3: { label: 'Q3 2026', start: '2026-06-29' },
-  Q4: { label: 'Q4 2026', start: '2026-09-28' },
-};
+// Quarters. 2026 keeps its original ids ('Q1'..'Q4') so existing data and deadline links still work;
+// later years use '2027-Q1' etc. Each quarter starts 13 weeks after the last (12 weeks + a 13th review week).
+const QUARTER_DEFAULTS_2026 = { Q1: '2026-01-05', Q2: '2026-03-30', Q3: '2026-06-29', Q4: '2026-09-28' };
+function qParse(qid) { const m = /^(\d{4})-Q([1-4])$/.exec(qid || ''); return m ? { y: +m[1], n: +m[2] } : { y: 2026, n: +String(qid || 'Q1').slice(1) || 1 }; }
+function qId(y, n) { return y === 2026 ? 'Q' + n : y + '-Q' + n; }
+function qLabel(qid) { const p = qParse(qid); return 'Q' + p.n + ' ' + p.y; }
+function qOrder(a, b) { const A = qParse(a), B = qParse(b); return A.y - B.y || A.n - B.n; }
+function qIds(all) { return Object.keys(all.quarters).sort(qOrder); }
+function isoD(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function qDefaultStart(qid, all) {
+  const p = qParse(qid);
+  if (p.y === 2026) return QUARTER_DEFAULTS_2026['Q' + p.n];
+  // 13 weeks after the quarter before it (so editing a start date carries forward)
+  const prev = p.n === 1 ? qId(p.y - 1, 4) : qId(p.y, p.n - 1);
+  const ps = all && all.quarters[prev] ? all.quarters[prev].startDate : qDefaultStart(prev);
+  const d = new Date(ps); d.setDate(d.getDate() + 91); return isoD(d);
+}
+// Make sure every quarter of 2026, 2027 and the current/next year exists
+function ensureQuarters(all) {
+  const now = new Date();
+  const lastYear = Math.max(2027, now.getFullYear() + (now.getMonth() >= 8 ? 1 : 0));
+  for (let y = 2026; y <= lastYear; y++) for (let n = 1; n <= 4; n++) {
+    const id = qId(y, n);
+    if (!all.quarters[id]) all.quarters[id] = freshQuarter(id, all);
+  }
+}
+// Where today sits in a quarter: before it, in its 12 weeks, in the 13th (review) week, or after it
+function quarterPhase(q) {
+  q = q || data;
+  const s = new Date(q.startDate), days = Math.floor((new Date() - s) / 864e5);
+  return days < 0 ? 'before' : days < WEEKS * 7 ? 'active' : days < WEEKS * 7 + 7 ? 'review' : 'past';
+}
+// The quarter whose 13 weeks include this date
+function quarterForDate(all, d) {
+  return qIds(all).find(id => { const s = new Date(all.quarters[id].startDate), days = Math.floor((d - s) / 864e5); return days >= 0 && days < 91; }) || null;
+}
 
 function freshWeek() {
   return { goals:[], measures:[], days:{Mon:[],Tue:[],Wed:[],Thu:[],Fri:[],Sat:[],Sun:[]}, reflection:{selfScore:0,win:'',block:'',lesson:'',next:''}, tactics:[] };
 }
 
-function freshQuarter(qid) {
+function freshQuarter(qid, all) {
   return {
-    startDate: QUARTER_DEFAULTS[qid].start,
+    startDate: qDefaultStart(qid, all),
     vision: '',
     goals: [],
     months: [{focus:'',goals:[]},{focus:'',goals:[]},{focus:'',goals:[]}],
@@ -1592,8 +1635,8 @@ function loadAll() {
     const r = localStorage.getItem(SK);
     if (r) {
       const parsed = JSON.parse(r);
-      ['Q1','Q2','Q3','Q4'].forEach(qid => {
-        if (!parsed.quarters[qid]) parsed.quarters[qid] = freshQuarter(qid);
+      ensureQuarters(parsed);
+      qIds(parsed).forEach(qid => {
         const q = parsed.quarters[qid];
         while (q.weeks.length < WEEKS) q.weeks.push(freshWeek());
         if (typeof q.extraCount !== 'number') q.extraCount = Math.max(0, q.weeks.length - WEEKS);
@@ -1607,13 +1650,13 @@ function loadAll() {
 
   // Migrate from old single-quarter Q2 format
   const all = { currentQuarter: 'Q2', quarters: {} };
-  ['Q1','Q2','Q3','Q4'].forEach(qid => { all.quarters[qid] = freshQuarter(qid); });
+  ensureQuarters(all);
   try {
     const old = localStorage.getItem(SK_OLD);
     if (old) {
       const od = JSON.parse(old);
       const q2 = all.quarters.Q2;
-      q2.startDate = od.startDate || QUARTER_DEFAULTS.Q2.start;
+      q2.startDate = od.startDate || QUARTER_DEFAULTS_2026.Q2;
       q2.vision = od.vision || '';
       q2.goals = od.goals || [];
       if (od.months) q2.months = od.months;
@@ -1628,7 +1671,7 @@ function loadAll() {
 function detectCurrentQuarter(all) {
   const now = new Date();
   let best = 'Q2', bestDiff = Infinity;
-  ['Q1','Q2','Q3','Q4'].forEach(qid => {
+  qIds(all).forEach(qid => {
     const start = new Date(all.quarters[qid].startDate);
     const end = new Date(start); end.setDate(end.getDate() + WEEKS*7);
     if (now >= start && now < end) { best = qid; bestDiff = 0; }
@@ -1696,7 +1739,12 @@ document.addEventListener('focusout', () => { if (wyPendingSync) setTimeout(() =
 
 function updateQuarterUI() {
   const sel = document.getElementById('quarterSelect');
-  if (sel) sel.value = allData.currentQuarter;
+  if (sel) {
+    const ids = qIds(allData);
+    if (sel.options.length !== ids.length || [...sel.options].some((o, i) => o.value !== ids[i]))
+      sel.innerHTML = ids.map(id => `<option value="${id}">${qLabel(id)}</option>`).join('');
+    sel.value = allData.currentQuarter;
+  }
   const range = document.getElementById('quarterRange');
   if (range) {
     const s = new Date(data.startDate);
@@ -1720,6 +1768,8 @@ function currentWeekIdx() {
   const d = Math.floor((now - s)/(7*864e5));
   return Math.max(0, Math.min(d, WEEKS-1));
 }
+// This week's index only while the quarter is running (-1 before it starts and in/after the 13th week)
+function liveWeekIdx() { return quarterPhase() === 'active' ? currentWeekIdx() : -1; }
 
 function todayDayIdx() {
   const d = new Date().getDay();
@@ -1741,11 +1791,12 @@ function overall() {
   return n===0?null:Math.round(t/n);
 }
 
+// Scores are progress, not a verdict: low scores show in a soft muted gold, never red
 function scoreColor(s) {
   if(s===null)return'var(--text3)';
   if(s>=85)return'var(--green)';
   if(s>=65)return'var(--amber)';
-  return'var(--red)';
+  return'var(--low)';
 }
 
 function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -1754,7 +1805,7 @@ function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')
 function buildSidebar() {
   const nav = document.getElementById('weekNav');
   nav.innerHTML = '';
-  const cIdx = currentWeekIdx();
+  const cIdx = liveWeekIdx();
   for(let i=0;i<WEEKS;i++){
     const s = weekScore(i);
     const btn = document.createElement('button');
@@ -1810,7 +1861,7 @@ function renderOverview() {
 
   const grid = document.getElementById('overviewGrid');
   grid.innerHTML = '';
-  const cIdx = currentWeekIdx();
+  const cIdx = liveWeekIdx();
   for(let i=0;i<WEEKS;i++){
     const sc = weekScore(i);
     const {s:ws,e:we} = weekDates(i);
@@ -1846,7 +1897,7 @@ function renderGoalTracker() {
       });
     }
     const pct = total > 0 ? Math.round(done / total * 100) : 0;
-    const barCol = pct >= 85 ? 'var(--green)' : pct >= 50 ? 'var(--amber)' : pct > 0 ? 'var(--red)' : 'var(--border2)';
+    const barCol = pct >= 85 ? 'var(--green)' : pct >= 50 ? 'var(--amber)' : pct > 0 ? 'var(--low)' : 'var(--border2)';
     const row = document.createElement('div');
     row.className = 'q-goal-track-row';
     row.innerHTML = `
@@ -2077,7 +2128,7 @@ document.getElementById('measureSave').addEventListener('click',()=>{
 // Daily blocks
 function renderBlocks(idx) {
   const grid=document.getElementById('dailyGrid'); grid.innerHTML='';
-  const cIdx=currentWeekIdx();
+  const cIdx=liveWeekIdx();
   const todayD = cIdx===idx?todayDayIdx():-1;
   DAYS.forEach((day,di)=>{
     const col=document.createElement('div'); col.className='day-col'; col.dataset.day=day;
@@ -2100,7 +2151,9 @@ document.getElementById('blockCancel').addEventListener('click',()=>document.get
 function doSaveBlock(){
   const v=document.getElementById('blockInput').value.trim();if(!v||!blockTarget)return;
   if(!data.weeks[blockTarget.week].days[blockTarget.day])data.weeks[blockTarget.week].days[blockTarget.day]=[];
-  data.weeks[blockTarget.week].days[blockTarget.day].push({text:v,done:false});
+  const idealSel=document.getElementById('blockIdeal'), nb={text:v,done:false};
+  if(idealSel&&idealSel.value)nb.ideal=idealSel.value;
+  data.weeks[blockTarget.week].days[blockTarget.day].push(nb);
   saveData();renderBlocks(blockTarget.week);document.getElementById('blockModal').classList.add('hidden');
 }
 document.getElementById('blockSave').addEventListener('click',doSaveBlock);
@@ -2138,7 +2191,7 @@ document.getElementById('quarterSelect').addEventListener('change', function() {
 // Edit start date
 document.getElementById('editStartBtn').addEventListener('click', () => {
   const cur = data.startDate;
-  const input = prompt('Set start date for ' + QUARTER_DEFAULTS[allData.currentQuarter].label + ' (YYYY-MM-DD):', cur);
+  const input = prompt('Set start date for ' + qLabel(allData.currentQuarter) + ' (YYYY-MM-DD):', cur);
   if (input && /^\d{4}-\d{2}-\d{2}$/.test(input.trim())) {
     data.startDate = input.trim();
     saveData();
@@ -2160,7 +2213,12 @@ document.getElementById('addWeekBtn').addEventListener('click', () => {
   showView('week');
 });
 
-// Init
+// Init: open the quarter that today falls in (its 12 weeks or its 13th review week).
+// Not saved, so browsing another quarter on one device doesn't move the other.
+{
+  const tq = quarterForDate(allData, new Date());
+  if (tq && tq !== allData.currentQuarter) { allData.currentQuarter = tq; data = allData.quarters[tq]; }
+}
 updateQuarterUI();
 curWeek = currentWeekIdx();
 showView('overview');
@@ -2188,8 +2246,9 @@ renderWeek = function(idx) {
 // Open on this week (Tactics + Habit of the month first)
 showView('overview');
 {
+  // in the 13th week (or after the quarter) stay on the Overview, where the review banner is
   const ci = currentWeekIdx();
-  if (ci >= 0 && ci < data.weeks.length) { curWeek = ci; showView('week'); }
+  if (quarterPhase() !== 'review' && quarterPhase() !== 'past' && ci >= 0 && ci < data.weeks.length) { curWeek = ci; showView('week'); }
 }
 
 // ── MONTHLY GOALS ─────────────────────────────────
@@ -2235,7 +2294,7 @@ function renderMonthly() {
   const done = month.goals.filter(g => g.done).length;
   const total = month.goals.length;
   const pct = total === 0 ? 0 : Math.round(done / total * 100);
-  const barCol = pct >= 80 ? 'var(--green)' : pct >= 50 ? 'var(--amber)' : 'var(--red)';
+  const barCol = pct >= 80 ? 'var(--green)' : pct >= 50 ? 'var(--amber)' : 'var(--low)';
   const scoreBar = document.getElementById('monthScoreBar');
   scoreBar.innerHTML = `
     <div>
@@ -2267,7 +2326,7 @@ function renderMonthly() {
         });
       }
       const wPct = wTotal > 0 ? Math.round(wDone / wTotal * 100) : null;
-      const wBarCol = wPct === null ? 'var(--border2)' : wPct >= 80 ? 'var(--green)' : wPct >= 50 ? 'var(--amber)' : 'var(--red)';
+      const wBarCol = wPct === null ? 'var(--border2)' : wPct >= 80 ? 'var(--green)' : wPct >= 50 ? 'var(--amber)' : 'var(--low)';
 
       const row = document.createElement('div'); row.className = 'mg-row';
       row.style.flexDirection = 'column';
@@ -2360,7 +2419,7 @@ document.addEventListener('click', function(e) {
 const _origShowView = showView;
 showView = function(v) {
   ensureMonths();
-  ['overview','vision','week','monthly'].forEach(id => {
+  ['overview','vision','week','monthly','ideals'].forEach(id => {
     const el = document.getElementById('view-'+id); if(el) el.style.display='none';
   });
   curView = v;
@@ -2369,7 +2428,9 @@ showView = function(v) {
   else if (v==='vision') renderVision();
   else if (v==='week') renderWeek(curWeek);
   else if (v==='monthly') renderMonthly();
+  else if (v==='ideals' && window.renderIdeals) window.renderIdeals();
   buildSidebar();
+  try { window.dispatchEvent(new CustomEvent('wy:view', { detail: { view: v } })); } catch(e) {}
 };
 
 // ── drag to reorder (12WY) ─────────────────────────
@@ -2416,6 +2477,21 @@ plannerSortable({ handle: '[data-sort="wy-block"]', item: '.block-item', onMove:
   const day = el.parentElement.dataset.day, arr = data.weeks[curWeek].days[day]; if (!arr) return;
   arrMove(arr, from, to); saveData(); renderBlocks(curWeek);
 } });
+
+// ── Small API for the Ideals layer and the polish script further down ──
+window.WY = {
+  get all() { return allData; }, get data() { return data; }, get qid() { return allData.currentQuarter; },
+  get curWeek() { return curWeek; }, get curView() { return curView; }, WEEKS,
+  save: () => saveData(),
+  show: v => showView(v),
+  openWeek: i => { curWeek = Math.max(0, Math.min(i, data.weeks.length - 1)); showView('week'); },
+  switchQuarter: q => switchQuarter(q),
+  weekDates: i => weekDates(i), currentWeekIdx: () => currentWeekIdx(), liveWeekIdx: () => liveWeekIdx(),
+  weekScore: i => weekScore(i), phase: q => quarterPhase(q),
+  qLabel, qParse, qId, qIds: () => qIds(allData), quarterForDate: d => quarterForDate(allData, d),
+};
+// another device changed 12WY data: let the Ideals layer redraw too
+window.addEventListener('storage', e => { if (e.key === SK) setTimeout(() => window.dispatchEvent(new Event('wy:data')), 0); });
 
 })(); // end 12WY IIFE
 </script>
@@ -2477,7 +2553,7 @@ plannerSortable({ handle: '[data-sort="wy-block"]', item: '.block-item', onMove:
     if (!all || !all.quarters) return { goals: [], qid: null, end: null };
     const t = today();
     let qid = null;
-    ['Q1','Q2','Q3','Q4'].forEach(q => {
+    Object.keys(all.quarters).forEach(q => {
       const qq = all.quarters[q]; if (!qq || !qq.startDate) return;
       const s = parse(qq.startDate), e = addDays(s, 83);
       if (t >= s && t <= e) qid = q;
@@ -4230,5 +4306,668 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); }); }
 </script>
+
+<!-- ═══════════════════════════════════════════════════
+     IDEALS + FEEL  (Dec 2026)
+     Yearly ideals → quarterly → monthly → weekly goals → daily blocks.
+     planner_ideals_v1 = { years: { '2027': { ideals: [{ id, text, note, c }] } } }   (synced)
+     Goals point at an ideal with  goal.ideal = id  (stored in the 12 Week Year data).
+════════════════════════════════════════════════════ -->
+<style>
+/* ── legibility: labels were very faint ── */
+:root{--text3:#6c695f;}
+.card-title,.tsb-label,.reflect-label,.sidebar-section,.score-label,.measures-table th,.ov-week-num,.logo-sub,.day-col-header{color:#8b887e;}
+.top-tab{color:#68655d;} .top-tab:hover{color:#a9a69c;} .top-tab.active{color:#d4a853;}
+.nav-week-num{color:#8b887e;}
+.page-subtitle{color:#8b887e;}
+
+/* ── calmer scrollbars (no grey arrows) ── */
+*{scrollbar-width:thin;scrollbar-color:#2f2f2a transparent;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent;}
+::-webkit-scrollbar-thumb{background:#2a2a26;border-radius:10px;border:3px solid transparent;background-clip:padding-box;}
+::-webkit-scrollbar-thumb:hover{background-color:#3d3d37;}
+::-webkit-scrollbar-button{display:none;width:0;height:0;}
+
+/* ── softer, warmer surfaces ── */
+.card{border-radius:12px;background:linear-gradient(180deg,#1a1a18,#161614 120px);box-shadow:0 12px 30px -20px rgba(0,0,0,.7);transition:border-color .2s;}
+.card:hover{border-color:#31312c;}
+.wgoal-row,.tactic-row,.goal-row,.q-goal-track-row,.tactics-score-bar{border-radius:10px;}
+.wgoal-row,.tactic-row,.goal-row{transition:border-color .15s,background .25s;}
+.wgoal-row:hover,.tactic-row:hover,.goal-row:hover{border-color:#3a3a34;}
+.ov-week{border-radius:12px;}
+:focus-visible{outline:2px solid rgba(212,168,83,.7);outline-offset:2px;}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
+
+/* ── motion ── */
+@keyframes wyIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+@keyframes wyFade{from{opacity:0;}to{opacity:1;}}
+#wy-panel [id^="view-"]{animation:wyIn .26s ease both;}
+.panel.active{animation:wyFade .2s ease both;}
+@keyframes wyPop{0%{transform:scale(.6);}55%{transform:scale(1.2);}100%{transform:scale(1);}}
+.wy-pop{animation:wyPop .4s cubic-bezier(.3,1.5,.5,1);}
+@keyframes wyGlow{0%{box-shadow:0 0 0 0 rgba(74,158,106,.5);}100%{box-shadow:0 0 0 12px rgba(74,158,106,0);}}
+.wy-glow{animation:wyGlow .7s ease-out;}
+.wy-spark{position:fixed;left:0;top:0;width:6px;height:6px;border-radius:50%;pointer-events:none;z-index:30000;}
+.wy-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);opacity:0;background:#1f1f1b;border:1px solid #3a3a33;color:#e8e6df;padding:11px 18px;border-radius:999px;font-family:var(--font-body);font-size:13.5px;z-index:30001;transition:opacity .3s,transform .35s cubic-bezier(.2,.9,.3,1.2);box-shadow:0 12px 30px rgba(0,0,0,.45);pointer-events:none;white-space:nowrap;}
+.wy-toast.show{opacity:1;transform:translate(-50%,0);}
+.wy-toast b{color:#d4a853;font-weight:600;}
+.wgoal-check,.tactic-check,.mg-check{transition:transform .12s,background .2s,border-color .2s;}
+.wgoal-check:active,.tactic-check:active,.mg-check:active{transform:scale(.86);}
+.wgoal-check:hover,.tactic-check:hover,.mg-check:hover{border-color:var(--green);}
+.block-item{transition:background .2s,border-color .2s,transform .12s;}
+.block-item:active{transform:scale(.97);}
+.tsb-fill,.q-goal-track-bar{transition:width .5s cubic-bezier(.2,.8,.2,1),background .3s;}
+@media (prefers-reduced-motion:reduce){#wy-panel [id^="view-"],.panel.active,.wy-pop,.wy-glow{animation:none!important;}.wy-toast{transition:opacity .2s;}}
+
+/* ── weekly goals: one per line, so the goal and its ideal / quarter / month tags all fit ── */
+.weekly-goals-grid{grid-template-columns:1fr;gap:7px;}
+.wgoal-input{font-size:14px;}
+#wyWeeklyGoalsCard .card-title{color:#cfcabd;}
+
+/* ── tactics: +1 button ── */
+.tactic-plus{height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--border2);background:var(--surface);color:var(--amber);font-size:12px;font-weight:600;font-family:var(--font-body);margin-left:3px;transition:background .15s,border-color .15s,transform .1s;}
+.tactic-plus:hover{border-color:var(--amber);background:var(--amber-dim);}
+.tactic-plus:active{transform:scale(.9);}
+
+/* ── week header: previous / next / this week ── */
+.wk-nav{display:inline-flex;gap:5px;margin-left:12px;vertical-align:6px;}
+.wk-nav button{height:28px;min-width:28px;padding:0 8px;border-radius:8px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:15px;line-height:1;font-family:var(--font-body);display:inline-flex;align-items:center;justify-content:center;transition:color .15s,border-color .15s;}
+.wk-nav button.wk-now{font-size:11.5px;font-weight:600;}
+.wk-nav button:hover:not(:disabled){color:var(--amber);border-color:var(--amber);}
+.wk-nav button:disabled{opacity:.3;cursor:default;}
+
+/* ── ideal chips on goals ── */
+.ideal-chip{--ic:#77746a;display:inline-flex;align-items:center;gap:6px;max-width:170px;font-size:10.5px;font-weight:600;padding:2px 9px 2px 7px;border-radius:999px;border:1px solid transparent;background:color-mix(in srgb,var(--ic) 15%,transparent);color:var(--ic);cursor:pointer;font-family:var(--font-body);white-space:nowrap;flex-shrink:0;line-height:1.5;transition:filter .15s;}
+.ideal-chip:hover{filter:brightness(1.18);}
+.ideal-chip i{width:7px;height:7px;border-radius:50%;background:var(--ic);flex-shrink:0;}
+.ideal-chip span{overflow:hidden;text-overflow:ellipsis;}
+.ideal-chip.inherited{background:transparent;border-color:color-mix(in srgb,var(--ic) 50%,transparent);border-style:dashed;}
+.ideal-chip.none{background:transparent;border:1px dashed var(--border2);font-weight:500;}
+.ideal-chip.none i{background:transparent;box-shadow:inset 0 0 0 1.5px #6c695f;}
+.ideal-chip.dot{padding:0;width:18px;height:18px;justify-content:center;background:transparent;border:none;max-width:none;}
+.ideal-chip.dot i{width:8px;height:8px;}
+.goal-row.has-ideal,.wgoal-row.has-ideal{box-shadow:inset 3px 0 0 var(--ic);}
+.mg-row.has-ideal{box-shadow:inset 3px 0 0 var(--ic);}
+.block-item.has-ideal{box-shadow:inset 2px 0 0 var(--ic);}
+.goal-row .ideal-chip{align-self:center;}
+
+.ideal-picker{position:fixed;z-index:10050;width:250px;background:#1c1c19;border:1px solid #36362f;border-radius:12px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,.55);animation:wyIn .16s ease both;font-family:var(--font-body);}
+.ideal-picker h6{font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#8b887e;font-weight:600;padding:6px 10px;}
+.ideal-picker button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;border:none;color:#e8e6df;font-size:13px;padding:9px 10px;border-radius:8px;font-family:inherit;}
+.ideal-picker button:hover{background:#26261f;}
+.ideal-picker button i{width:9px;height:9px;border-radius:50%;background:var(--ic,transparent);box-shadow:inset 0 0 0 1.5px var(--ic,#6c695f);flex-shrink:0;}
+.ideal-picker button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ideal-picker button.sel{color:var(--ic);font-weight:600;}
+.ideal-picker button.sel::after{content:'✓';margin-left:auto;}
+.ideal-picker .ip-foot{border-top:1px solid #2a2a25;margin-top:4px;padding-top:4px;}
+.ideal-picker .ip-foot button{color:#9a9890;font-size:12.5px;}
+.ideal-picker p{font-size:12.5px;color:#9a9890;padding:4px 10px 8px;line-height:1.5;}
+
+/* ── ideals strip in the week header ── */
+.idl-strip{display:flex;gap:7px;margin-top:14px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px;}
+.idl-strip::-webkit-scrollbar{display:none;}
+.idl-pill{--ic:#d4a853;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 10px;border-radius:999px;background:color-mix(in srgb,var(--ic) 9%,#191917);border:1px solid color-mix(in srgb,var(--ic) 28%,transparent);color:#e8e6df;font-size:12.5px;white-space:nowrap;cursor:pointer;font-family:var(--font-body);flex-shrink:0;transition:border-color .15s,background .15s;}
+.idl-pill:hover{border-color:var(--ic);}
+.idl-pill i{width:8px;height:8px;border-radius:50%;background:var(--ic);flex-shrink:0;}
+.idl-pill small{font-size:11px;color:var(--ic);font-weight:600;}
+.idl-pill.quiet{color:#9a9890;}
+.idl-pill.cta{border-style:dashed;color:#d4a853;background:transparent;}
+
+/* ── Ideals page ── */
+.idl-wrap{padding:30px 36px 70px;max-width:960px;}
+.idl-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;}
+.idl-title{font-family:var(--font-display);font-size:34px;line-height:1.15;color:var(--text);}
+.idl-title em{color:var(--amber);}
+.idl-years{display:flex;gap:6px;}
+.idl-years button{padding:6px 14px;border-radius:8px;font-size:13px;font-weight:500;background:none;border:1px solid var(--border2);color:var(--text2);font-family:var(--font-body);}
+.idl-years button.on{background:var(--amber-dim);border-color:var(--amber);color:var(--amber);}
+.idl-sub{color:var(--text2);font-size:13.5px;max-width:600px;line-height:1.65;margin:8px 0 16px;}
+.idl-ladder{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:#8b887e;margin-bottom:24px;font-weight:600;}
+.idl-ladder b{color:var(--amber);font-weight:600;}
+.idl-ladder span{color:#4d4b44;}
+.idl-card{--ic:#d4a853;position:relative;background:linear-gradient(180deg,color-mix(in srgb,var(--ic) 7%,#191917),#161614 140px);border:1px solid var(--border);border-left:3px solid var(--ic);border-radius:14px;padding:20px 22px 18px;margin-bottom:16px;animation:wyIn .25s ease both;}
+.idl-top{display:flex;align-items:flex-start;gap:10px;}
+.idl-top .sort-handle{margin-top:9px;}
+.idl-name{flex:1;min-width:0;width:100%;background:none;border:none;outline:none;color:var(--text);font-family:var(--font-display);font-size:25px;line-height:1.25;padding:0;}
+.idl-name::placeholder,.idl-note::placeholder{color:#5f5c54;}
+.idl-note{display:block;width:100%;background:none;border:none;outline:none;color:var(--text2);font-size:13.5px;line-height:1.6;resize:none;margin-top:6px;min-height:22px;font-family:var(--font-body);overflow:hidden;}
+.idl-del{background:none;border:1px solid transparent;color:#6c695f;font-size:12px;padding:5px 9px;border-radius:7px;font-family:var(--font-body);flex-shrink:0;}
+.idl-del:hover{color:var(--red);border-color:var(--border2);}
+.idl-del.sure{color:#e08a82;border-color:rgba(192,82,74,.5);background:var(--red-dim);}
+.idl-score{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;color:var(--text2);}
+.idl-score b{font-family:var(--font-display);font-weight:400;font-size:19px;color:var(--ic);margin-right:4px;}
+.idl-sec{margin-top:16px;}
+.idl-sec h5{font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:#8b887e;font-weight:600;margin-bottom:8px;}
+.idl-goal{display:flex;align-items:center;gap:10px;padding:9px 12px;background:rgba(255,255,255,.018);border:1px solid var(--border);border-radius:9px;margin-bottom:6px;font-size:13.5px;color:var(--text);cursor:pointer;transition:border-color .15s;}
+.idl-goal:hover{border-color:var(--border2);}
+.idl-goal .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.idl-goal .t.done{text-decoration:line-through;color:var(--text3);}
+.idl-goal .m{font-size:11.5px;color:#8b887e;flex-shrink:0;}
+.idl-bar{width:64px;height:4px;border-radius:2px;background:var(--border2);overflow:hidden;flex-shrink:0;}
+.idl-bar>div{height:100%;background:var(--ic);border-radius:2px;transition:width .5s;}
+.idl-tick{width:20px;height:20px;border-radius:5px;border:1.5px solid var(--border2);background:none;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:transparent;padding:0;transition:background .2s,border-color .2s;}
+.idl-tick:hover{border-color:var(--green);}
+.idl-tick.on{background:var(--green);border-color:var(--green);color:#0f0f0e;}
+.idl-empty{font-size:12.5px;color:#7c796f;padding:2px 0 4px;font-style:italic;}
+.idl-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.idl-btn{background:none;border:1px dashed var(--border2);color:var(--text2);font-size:12px;padding:6px 12px;border-radius:8px;font-family:var(--font-body);transition:all .15s;}
+.idl-btn:hover{border-color:var(--ic,var(--amber));color:var(--ic,var(--amber));}
+.idl-add{display:block;width:100%;padding:18px;border:1px dashed var(--border2);border-radius:14px;background:none;color:var(--text2);font-size:14px;font-family:var(--font-body);transition:all .15s;}
+.idl-add:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-dim2);}
+.idl-loose{margin-top:28px;padding-top:18px;border-top:1px solid var(--border);}
+.idl-loose h4{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#8b887e;font-weight:600;margin-bottom:10px;}
+.idl-loose .idl-goal{cursor:default;}
+.idl-hint{font-size:12px;color:#7c796f;margin-top:10px;line-height:1.55;}
+
+/* ── Overview: ideals → goals ── */
+.ov-ideals-h{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 10px;}
+.ov-ideals-h div{font-size:11px;font-weight:600;color:#8b887e;text-transform:uppercase;letter-spacing:1.2px;}
+.ov-ideals-h button{background:none;border:none;color:var(--amber);font-size:12px;font-family:var(--font-body);}
+.ov-ideals{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:24px;}
+.ov-ideal{--ic:#d4a853;background:linear-gradient(180deg,color-mix(in srgb,var(--ic) 8%,#191917),#161614);border:1px solid var(--border);border-top:3px solid var(--ic);border-radius:12px;padding:14px 15px;cursor:pointer;transition:transform .18s,border-color .18s;}
+.ov-ideal:hover{transform:translateY(-2px);border-color:var(--border2);border-top-color:var(--ic);}
+.ov-ideal h4{font-family:var(--font-display);font-weight:400;font-size:18px;color:var(--text);line-height:1.25;}
+.ov-ideal ul{list-style:none;margin-top:8px;font-size:12.5px;color:var(--text2);}
+.ov-ideal li{padding:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ov-ideal li::before{content:'›';color:var(--ic);margin-right:7px;font-weight:700;}
+.ov-ideal .none{font-style:italic;color:#7c796f;}
+.ov-ideal.cta{--ic:#d4a853;border-style:dashed;border-top-style:solid;}
+
+/* ── 13th week / next quarter banner ── */
+.wy13{background:linear-gradient(120deg,rgba(212,168,83,.13),rgba(74,158,106,.07));border:1px solid rgba(212,168,83,.32);border-radius:14px;padding:20px 22px;margin-bottom:20px;animation:wyIn .3s ease both;}
+.wy13 .k{font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--amber);font-weight:600;}
+.wy13 h3{font-family:var(--font-display);font-weight:400;font-size:23px;color:var(--text);margin-top:4px;line-height:1.3;}
+.wy13 p{color:var(--text2);font-size:13.5px;line-height:1.6;margin:6px 0 14px;max-width:640px;}
+.wy13 .row{display:flex;gap:8px;flex-wrap:wrap;}
+
+/* ── cover: ideals under the date ── */
+#cover .cv-ideals{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;max-width:640px;font-family:'DM Sans',system-ui,sans-serif;font-size:13px;color:#cfcdc6;}
+#cover .cv-ideals span{display:inline-flex;align-items:center;gap:7px;}
+#cover .cv-ideals i{width:7px;height:7px;border-radius:50%;background:var(--ic);}
+
+/* ── touch screens: bigger targets, controls always reachable ── */
+@media (hover:none){
+  .wgoal-check,.tactic-check,.mg-check{width:24px;height:24px;border-radius:6px;}
+  .goal-del,.wgoal-del,.tactic-del,.measure-del,.mg-acts{opacity:.55!important;}
+  .tactic-num-input{height:32px;width:50px;font-size:14px;}
+  .tactic-plus{height:32px;padding:0 13px;font-size:13px;}
+  .ideal-chip{padding:4px 10px 4px 8px;font-size:11px;}
+  .ideal-chip.dot{width:24px;height:24px;padding:0;}
+}
+@media (max-width:760px){
+  .idl-wrap{padding:16px 14px 50px;}
+  .idl-title{font-size:27px;}
+  .idl-card{padding:16px 16px 14px;}
+  .idl-name{font-size:21px;}
+  .idl-strip{margin-top:10px;}
+  .wk-nav{margin-left:8px;}
+  .wk-nav button{height:32px;min-width:32px;}
+  .wy-toast{bottom:calc(74px + env(safe-area-inset-bottom));}
+  .wy13{padding:16px;}
+  .wy13 h3{font-size:20px;}
+  .ov-ideals{grid-template-columns:1fr;}
+  .wgoal-input{flex:1 1 calc(100% - 70px);min-width:0;font-size:14px;}
+  .wgoal-tags{width:100%;padding-left:28px;}
+  .wgoal-del{position:absolute;top:8px;right:6px;padding:4px 6px;}
+  .wgoal-input{padding-right:24px;}
+  .tactic-name-input{flex:1 1 calc(100% - 60px);font-size:14px;}
+  .ideal-picker{left:10px!important;right:10px;width:auto;}
+  #cover .cv-ideals{font-size:12px;gap:4px 12px;}
+}
+</style>
+
+<script>
+(function(){
+  const W = window.WY; if (!W) return;
+  const K = 'planner_ideals_v1';
+  const PAL = ['#e2b75c','#6fb38d','#7fa6dc','#d58fb3','#d99a62','#a898e0','#6fc0bd','#c9c46a'];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const short = (s, n) => { s = String(s || '').trim(); n = n || 18; return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+  const load = () => { try { const v = JSON.parse(localStorage.getItem(K) || 'null'); if (v && v.years) return v; } catch(e) {} return { years: {} }; };
+  let S = load();
+  const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch(e) {} };
+  const list = y => (S.years[y] && S.years[y].ideals) || [];
+  const yearRec = y => (S.years[y] = S.years[y] || { ideals: [] });
+  const find = id => { if (!id) return null; for (const y in S.years) { const i = list(y).find(x => x.id === id); if (i) return i; } return null; };
+  const nextColor = y => { const used = list(y).map(i => i.c); return PAL.find(c => !used.includes(c)) || PAL[list(y).length % PAL.length]; };
+  const yearOfQ = qid => W.qParse(qid).y;
+  const typing = () => { const a = document.activeElement; return !!(a && /INPUT|TEXTAREA/.test(a.tagName)); };
+  // The year your ideals are about right now: this quarter's year, or next year once Q4's 12 weeks are done
+  function focusYear(){
+    const q = W.quarterForDate(new Date()) || W.qid, p = W.qParse(q);
+    return (p.n === 4 && W.phase(W.all.quarters[q]) !== 'active' && W.phase(W.all.quarters[q]) !== 'before') ? p.y + 1 : p.y;
+  }
+  function nextQid(qid){ const ids = W.qIds(), i = ids.indexOf(qid); return i >= 0 && i < ids.length - 1 ? ids[i + 1] : null; }
+  const fmtDay = s => new Date(s).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+
+  // which ideal a weekly goal serves: its own, else its quarterly goal's, else its monthly goal's
+  function wgIdeal(q, wi, g){
+    if (g.ideal && find(g.ideal)) return { id: g.ideal };
+    const qg = typeof g.linkedGoal === 'number' ? (q.goals || [])[g.linkedGoal] : null;
+    if (qg && qg.ideal && find(qg.ideal)) return { id: qg.ideal, from: 'quarterly goal' };
+    const mi = Math.min(2, Math.floor(wi / 4)), mg = typeof g.linkedMonthGoal === 'number' && q.months && q.months[mi] ? q.months[mi].goals[g.linkedMonthGoal] : null;
+    if (mg && mg.ideal && find(mg.ideal)) return { id: mg.ideal, from: 'monthly goal' };
+    return { id: null };
+  }
+
+  function chip(eff, attrs, dot){
+    const i = find(eff.id);
+    if (!i) return `<button type="button" class="ideal-chip none${dot ? ' dot' : ''}" ${attrs} title="Link to one of your ideals" aria-label="Link to an ideal"><i></i>${dot ? '' : '<span>Ideal</span>'}</button>`;
+    const tip = (eff.from ? 'Ideal (from its ' + eff.from + '): ' : 'Ideal: ') + (i.text || 'Untitled ideal');
+    return `<button type="button" class="ideal-chip${eff.from ? ' inherited' : ''}${dot ? ' dot' : ''}" style="--ic:${i.c}" ${attrs} title="${esc(tip)}" aria-label="${esc(tip)}"><i></i>${dot ? '' : `<span>${esc(short(i.text || 'Untitled'))}</span>`}</button>`;
+  }
+  const paint = (row, id) => { const i = find(id); row.classList.toggle('has-ideal', !!i); if (i) row.style.setProperty('--ic', i.c); else row.style.removeProperty('--ic'); };
+
+  // ── put chips on every goal list ──
+  function decorQ(){
+    const q = W.data;
+    document.querySelectorAll('#goalList .goal-row').forEach(row => {
+      const ta = row.querySelector('.goal-input'); if (!ta) return;
+      const i = +ta.dataset.i, g = (q.goals || [])[i]; if (!g) return;
+      row.querySelector('.ideal-chip')?.remove();
+      ta.insertAdjacentHTML('afterend', chip({ id: g.ideal }, `data-ik="q" data-i="${i}"`));
+      paint(row, g.ideal);
+    });
+  }
+  function decorW(){
+    const q = W.data;
+    document.querySelectorAll('#weeklyGoalsList .wgoal-row').forEach(row => {
+      const ch = row.querySelector('.wgoal-check'); if (!ch) return;
+      const w = +ch.dataset.w, gi = +ch.dataset.g, g = q.weeks[w] && q.weeks[w].goals[gi]; if (!g) return;
+      const eff = wgIdeal(q, w, g), tags = row.querySelector('.wgoal-tags');
+      row.querySelector('.ideal-chip')?.remove();
+      if (tags) tags.insertAdjacentHTML('afterbegin', chip(eff, `data-ik="w" data-w="${w}" data-g="${gi}"`));
+      paint(row, eff.id);
+    });
+  }
+  function decorM(){
+    const q = W.data;
+    document.querySelectorAll('#monthGoalsList .mg-row').forEach(row => {
+      const ch = row.querySelector('.mg-check'); if (!ch) return;
+      const mi = +ch.dataset.mi, gi = +ch.dataset.gi, g = q.months && q.months[mi] && q.months[mi].goals[gi]; if (!g) return;
+      row.querySelector('.ideal-chip')?.remove();
+      const st = row.querySelector('.mg-status'); if (st) st.insertAdjacentHTML('beforebegin', chip({ id: g.ideal }, `data-ik="m" data-mi="${mi}" data-gi="${gi}"`));
+      paint(row, g.ideal);
+    });
+  }
+  function decorB(){
+    const q = W.data, w = W.curWeek, wk = q.weeks[w]; if (!wk) return;
+    document.querySelectorAll('#dailyGrid .day-col').forEach(col => {
+      const day = col.dataset.day, arr = (wk.days && wk.days[day]) || [];
+      col.querySelectorAll('.block-item').forEach((el, bi) => {
+        const b = arr[bi]; if (!b) return;
+        el.querySelector('.ideal-chip')?.remove();
+        const host = el.firstElementChild || el;
+        host.insertAdjacentHTML('beforeend', chip({ id: b.ideal }, `data-ik="b" data-w="${w}" data-day="${day}" data-bi="${bi}"`, true));
+        paint(el, b.ideal);
+      });
+    });
+  }
+  const watch = (id, fn) => { const el = $(id); if (el) new MutationObserver(() => { fn(); if (id === 'weeklyGoalsList' || id === 'dailyGrid') strip(); }).observe(el, { childList: true }); };
+  watch('goalList', decorQ); watch('weeklyGoalsList', decorW); watch('monthGoalsList', decorM); watch('dailyGrid', decorB);
+
+  // ── the picker ──
+  let pick = null;
+  function closePicker(){ if (pick) { pick.el.remove(); pick = null; } }
+  function openPicker(btn){
+    closePicker();
+    const d = btn.dataset, ctx = { ik: d.ik, i: +d.i, w: +d.w, g: +d.g, mi: +d.mi, gi: +d.gi, day: d.day, bi: +d.bi };
+    const q = W.data, y = yearOfQ(W.qid), ideals = list(y);
+    const cur = ctx.ik === 'q' ? (q.goals[ctx.i] || {}).ideal
+      : ctx.ik === 'm' ? ((q.months[ctx.mi] || { goals: [] }).goals[ctx.gi] || {}).ideal
+      : ctx.ik === 'w' ? ((q.weeks[ctx.w] || { goals: [] }).goals[ctx.g] || {}).ideal
+      : (((q.weeks[ctx.w] || {}).days || {})[ctx.day] || [])[ctx.bi]?.ideal;
+    const el = document.createElement('div'); el.className = 'ideal-picker'; el.setAttribute('role', 'menu');
+    el.innerHTML = `<h6>Serves which ${y} ideal?</h6>` +
+      (ideals.length ? ideals.map(i => `<button type="button" role="menuitem" data-pick="${i.id}" class="${cur === i.id ? 'sel' : ''}" style="--ic:${i.c}"><i></i><span>${esc(i.text || 'Untitled ideal')}</span></button>`).join('')
+        + `<button type="button" role="menuitem" data-pick="" class="${!cur ? 'sel' : ''}"><i></i><span>No ideal</span></button>`
+        : `<p>You haven't written your ${y} ideals yet. They're the few things you want this year to be about.</p>`) +
+      `<div class="ip-foot"><button type="button" data-pick="__manage">${ideals.length ? 'Edit ideals…' : 'Write my ' + y + ' ideals →'}</button></div>`;
+    document.body.appendChild(el);
+    const r = btn.getBoundingClientRect(), pw = el.offsetWidth, ph = el.offsetHeight;
+    let left = Math.max(10, Math.min(r.left, innerWidth - pw - 10)), top = r.bottom + 6;
+    if (top + ph > innerHeight - 10) top = Math.max(10, r.top - ph - 6);
+    el.style.left = left + 'px'; el.style.top = top + 'px';
+    pick = { el, ctx, y };
+    el.querySelector('button')?.focus({ preventScroll: true });
+  }
+  function setIdeal(ctx, id){
+    const q = W.data; let o = null;
+    if (ctx.ik === 'q') o = q.goals[ctx.i];
+    else if (ctx.ik === 'm') o = q.months[ctx.mi] && q.months[ctx.mi].goals[ctx.gi];
+    else if (ctx.ik === 'w') o = q.weeks[ctx.w] && q.weeks[ctx.w].goals[ctx.g];
+    else if (ctx.ik === 'b') o = ((q.weeks[ctx.w] || {}).days || {})[ctx.day]?.[ctx.bi];
+    if (!o) return;
+    if (id) o.ideal = id; else delete o.ideal;
+    W.save(); W.show(W.curView);
+  }
+  document.addEventListener('click', e => {
+    const c = e.target.closest('.ideal-chip');
+    if (c && c.dataset.ik) { e.preventDefault(); e.stopPropagation(); if (pick && pick.btn === c) { closePicker(); return; } openPicker(c); if (pick) pick.btn = c; return; }
+    const p = e.target.closest('.ideal-picker [data-pick]');
+    if (p) {
+      e.preventDefault(); e.stopPropagation();
+      const v = p.dataset.pick, ctx = pick.ctx, y = pick.y; closePicker();
+      if (v === '__manage') { viewYear = y; W.show('ideals'); return; }
+      setIdeal(ctx, v); return;
+    }
+    if (pick && !e.target.closest('.ideal-picker')) closePicker();
+  }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePicker(); });
+  addEventListener('resize', closePicker);
+  document.addEventListener('scroll', e => { if (pick && !pick.el.contains(e.target)) closePicker(); }, true);
+
+  // new daily block: choose its ideal in the same box
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.block-add')) return;
+    const sel = $('blockIdeal'); if (!sel) return;
+    const ideals = list(yearOfQ(W.qid));
+    sel.innerHTML = '<option value="">No ideal</option>' + ideals.map(i => `<option value="${i.id}">Serves: ${esc(i.text || 'Untitled ideal')}</option>`).join('');
+    sel.value = ''; sel.style.display = ideals.length ? '' : 'none';
+  }, true);
+
+  // ── counts for one week ──
+  function weekCounts(q, w){
+    const out = {}; const wk = q.weeks[w]; if (!wk) return out;
+    const add = (id, done) => { if (!id) return; const o = out[id] || (out[id] = { n: 0, d: 0 }); o.n++; if (done) o.d++; };
+    (wk.goals || []).forEach(g => add(wgIdeal(q, w, g).id, g.done));
+    Object.values(wk.days || {}).forEach(arr => (arr || []).forEach(b => { if (b.ideal && find(b.ideal)) add(b.ideal, b.done); }));
+    return out;
+  }
+
+  // ── ideals strip in the week header ──
+  function strip(){
+    const view = $('view-week'); if (!view) return;
+    const head = view.querySelector('.page-header'); if (!head) return;
+    let el = $('wyIdealStrip');
+    if (!el) { el = document.createElement('div'); el.id = 'wyIdealStrip'; el.className = 'idl-strip'; const bar = $('weekBarRow'); head.insertBefore(el, bar); }
+    const y = yearOfQ(W.qid), ideals = list(y), q = W.data, cnt = weekCounts(q, W.curWeek);
+    if (!ideals.length && /review|past/.test(W.phase(q))) { el.innerHTML = ''; return; }
+    el.innerHTML = ideals.length
+      ? ideals.map(i => { const c = cnt[i.id]; return `<button type="button" class="idl-pill${c ? '' : ' quiet'}" style="--ic:${i.c}" data-goideal="${i.id}" title="${c ? c.d + ' of ' + c.n + ' done this week' : 'Nothing linked this week'}"><i></i>${esc(short(i.text || 'Untitled ideal', 26))}${c ? ` <small>${c.d}/${c.n}</small>` : ''}</button>`; }).join('')
+      : `<button type="button" class="idl-pill cta" data-goideal="">★ Write your ${y} ideals, then tie this week's goals to them</button>`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-goideal]'); if (!b) return;
+    e.preventDefault(); viewYear = null; W.show('ideals');
+    const id = b.dataset.goideal; if (id) setTimeout(() => { const c = $('idl-' + id); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+  });
+
+  // ── week header: ‹ › and "This week" ──
+  function weekNav(){
+    const t = document.querySelector('#view-week .page-title'); if (!t) return;
+    let n = t.querySelector('.wk-nav');
+    if (!n) {
+      t.insertAdjacentHTML('beforeend', '<span class="wk-nav"><button type="button" data-wk="-1" aria-label="Previous week">‹</button><button type="button" data-wk="1" aria-label="Next week">›</button><button type="button" class="wk-now" data-wk="now">This week</button></span>');
+      n = t.querySelector('.wk-nav');
+      n.addEventListener('click', e => {
+        const b = e.target.closest('[data-wk]'); if (!b || b.disabled) return;
+        const v = b.dataset.wk;
+        if (v === 'now') { const tq = W.quarterForDate(new Date()); if (tq && tq !== W.qid) W.switchQuarter(tq); W.openWeek(W.currentWeekIdx()); }
+        else W.openWeek(W.curWeek + (+v));
+      });
+    }
+    const w = W.curWeek, len = W.data.weeks.length, live = W.liveWeekIdx();
+    n.querySelector('[data-wk="-1"]').disabled = w <= 0;
+    n.querySelector('[data-wk="1"]').disabled = w >= len - 1;
+    // "This week" only makes sense while a quarter is running and you're looking at a different week
+    const tq = W.quarterForDate(new Date()), running = tq && W.phase(W.all.quarters[tq]) === 'active';
+    n.querySelector('.wk-now').style.display = running && !(tq === W.qid && live === w) ? '' : 'none';
+  }
+
+  // ── 13th week / upcoming quarter banner ──
+  function banner(){
+    const q = W.data, ph = W.phase(q), nq = nextQid(W.qid), lbl = W.qLabel(W.qid);
+    let html = '';
+    if (ph === 'review') {
+      const fy = focusYear(), nlbl = nq ? W.qLabel(nq) : 'next quarter', nstart = nq ? fmtDay(W.all.quarters[nq].startDate) : '';
+      html = `<div class="k">Week 13 · review &amp; reset</div><h3>${lbl} is done. Well played.</h3>
+        <p>This is your 13th week: a breather before the next 12. Finish your Week 12 review, decide what to carry forward, then set ${fy !== yearOfQ(W.qid) ? `your <b>${fy} ideals</b> and ` : ''}the ${nlbl} goals that serve them.${nstart ? ` ${nlbl} starts ${nstart}.` : ''}</p>
+        <div class="row"><button class="btn btn-primary" data-b13="ideals">${list(fy).length ? 'Review my ' + fy + ' ideals' : 'Write my ' + fy + ' ideals'}</button>${nq ? `<button class="btn btn-ghost" data-b13="plan">Plan ${nlbl} →</button>` : ''}<button class="btn btn-ghost" data-b13="w12">Week 12 review</button></div>`;
+    } else if (ph === 'before') {
+      const days = Math.ceil((new Date(q.startDate) - new Date()) / 864e5);
+      if (days <= 35) html = `<div class="k">Coming up</div><h3>${lbl} starts ${fmtDay(q.startDate)}</h3>
+        <p>Plan it now: pick 3–5 quarterly goals, and tie each one to an ideal so the next 12 weeks pull in one direction.</p>
+        <div class="row"><button class="btn btn-primary" data-b13="goals">Set ${lbl} goals</button><button class="btn btn-ghost" data-b13="ideals">See my ideals</button></div>`;
+    }
+    ['view-overview', 'view-week'].forEach(vid => {
+      const host = vid === 'view-week' ? document.querySelector('#view-week .content') : $(vid); if (!host) return;
+      let b = host.querySelector(':scope > .wy13');
+      if (!html) { b?.remove(); return; }
+      if (!b) { b = document.createElement('div'); b.className = 'wy13'; host.prepend(b); }
+      if (b.innerHTML !== html) b.innerHTML = html;
+    });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-b13]'); if (!b) return;
+    const a = b.dataset.b13;
+    if (a === 'ideals') { viewYear = null; W.show('ideals'); }
+    else if (a === 'plan') { const nq = nextQid(W.qid); if (nq) { W.switchQuarter(nq); W.show('vision'); } }
+    else if (a === 'goals') W.show('vision');
+    else if (a === 'w12') W.openWeek(W.WEEKS - 1);
+    const m = document.querySelector('#wy-panel .main'); if (m) m.scrollTop = 0;
+  });
+
+  // ── Overview: ideals and the quarter's goals under each ──
+  function overview(){
+    const host = $('view-overview'), grid = $('overviewGrid'); if (!host || !grid) return;
+    let el = $('ovIdeals');
+    if (!el) { el = document.createElement('div'); el.id = 'ovIdeals'; host.insertBefore(el, grid); }
+    const y = yearOfQ(W.qid), ideals = list(y), q = W.data;
+    if (!ideals.length && /review|past/.test(W.phase(q))) { el.innerHTML = ''; return; }
+    if (!ideals.length) {
+      el.innerHTML = `<div class="ov-ideals-h"><div>${y} ideals</div></div><div class="ov-ideals"><div class="ov-ideal cta" data-goideal=""><h4>Start with your ideals</h4><ul><li class="none">The few things you want ${y} to be about. Every goal hangs off one.</li></ul></div></div>`;
+      return;
+    }
+    el.innerHTML = `<div class="ov-ideals-h"><div>${y} ideals → this quarter</div><button type="button" data-goideal="">Edit ideals</button></div><div class="ov-ideals">` +
+      ideals.map(i => { const gs = (q.goals || []).filter(g => g.ideal === i.id && (g.text || '').trim());
+        return `<div class="ov-ideal" style="--ic:${i.c}" data-goideal="${i.id}"><h4>${esc(i.text || 'Untitled ideal')}</h4><ul>${gs.length ? gs.map(g => `<li>${esc(g.text)}</li>`).join('') : `<li class="none">No quarterly goal yet</li>`}</ul></div>`; }).join('') + '</div>';
+  }
+
+  // ── the Ideals page ──
+  let viewYear = null;
+  function quarterFor(y){
+    if (yearOfQ(W.qid) === y) return W.qid;
+    const tq = W.quarterForDate(new Date());
+    if (tq && yearOfQ(tq) === y) return tq;
+    return W.qIds().find(id => yearOfQ(id) === y) || null;
+  }
+  function goalProgress(q, gi){
+    let n = 0, d = 0; q.weeks.forEach(w => (w.goals || []).forEach(g => { if (g.linkedGoal === gi) { n++; if (g.done) d++; } }));
+    return { n, d };
+  }
+  function render(){
+    const host = $('view-ideals'); if (!host) return;
+    const years = [...new Set([2026, 2027, focusYear(), ...Object.keys(S.years).map(Number)])].filter(y => W.qIds().some(id => yearOfQ(id) === y) || list(y).length).sort();
+    const y = viewYear || focusYear(), ideals = list(y);
+    const qid = quarterFor(y), q = qid ? W.all.quarters[qid] : null;
+    const live = q === W.data ? (W.liveWeekIdx() >= 0 ? W.liveWeekIdx() : W.curWeek) : 0;
+    const prevIdeals = list(y - 1);
+    const body = ideals.map(i => {
+      const qg = q ? (q.goals || []).map((g, gi) => ({ g, gi })).filter(x => x.g.ideal === i.id) : [];
+      const mg = q ? (q.months || []).flatMap((m, mi) => (m.goals || []).map((g, gi) => ({ g, mi, gi })).filter(x => x.g.ideal === i.id)) : [];
+      const wg = q && q.weeks[live] ? (q.weeks[live].goals || []).map((g, gi) => ({ g, gi })).filter(x => wgIdeal(q, live, x.g).id === i.id) : [];
+      const c = q ? (weekCounts(q, live)[i.id] || { n: 0, d: 0 }) : { n: 0, d: 0 };
+      return `<div class="idl-card" id="idl-${i.id}" style="--ic:${i.c}" data-id="${i.id}">
+        <div class="idl-top"><span class="sort-handle" data-sort="idl" title="Drag to reorder" aria-label="Drag to reorder">⋮⋮</span>
+          <input class="idl-name" data-f="text" value="${esc(i.text)}" placeholder="e.g. A man of deen · Strong and healthy · Financially free" aria-label="Ideal"/>
+          <button type="button" class="idl-del" data-del="${i.id}">Remove</button></div>
+        <textarea class="idl-note" data-f="note" rows="1" placeholder="What does living this look like day to day?" aria-label="What living this ideal looks like">${esc(i.note)}</textarea>
+        ${q ? `<div class="idl-score"><span><b>${qg.length}</b>${qg.length === 1 ? 'quarterly goal' : 'quarterly goals'}</span><span><b>${mg.length}</b>monthly</span><span><b>${c.d}/${c.n}</b>done this week</span></div>
+        <div class="idl-sec"><h5>${W.qLabel(qid)} goals</h5>${qg.length ? qg.map(x => { const p = goalProgress(q, x.gi), pct = p.n ? Math.round(100 * p.d / p.n) : 0;
+            return `<div class="idl-goal" data-open="vision" data-q="${qid}"><span class="t">${esc(x.g.text || 'Untitled goal')}</span>${p.n ? `<span class="m">${p.d}/${p.n}</span><div class="idl-bar"><div style="width:${pct}%"></div></div>` : `<span class="m">no weekly goals linked</span>`}</div>`; }).join('')
+          : `<div class="idl-empty">No quarterly goal serves this yet.</div>`}</div>
+        ${mg.length ? `<div class="idl-sec"><h5>Monthly goals</h5>${mg.map(x => `<div class="idl-goal" data-open="monthly" data-q="${qid}"><span class="idl-tick${x.g.done ? ' on' : ''}" aria-hidden="true">✓</span><span class="t${x.g.done ? ' done' : ''}">${esc(x.g.text || 'Untitled')}</span><span class="m">Month ${x.mi + 1}</span></div>`).join('')}</div>` : ''}
+        <div class="idl-sec"><h5>Week ${live + 1}${q === W.data && W.liveWeekIdx() === live ? ' · this week' : ''}</h5>${wg.length ? wg.map(x => `<div class="idl-goal" data-open="week" data-q="${qid}" data-w="${live}"><button type="button" class="idl-tick${x.g.done ? ' on' : ''}" data-tick="${live}:${x.gi}" data-q="${qid}" aria-label="Mark done">✓</button><span class="t${x.g.done ? ' done' : ''}">${esc(x.g.text || 'Untitled')}</span></div>`).join('')
+          : `<div class="idl-empty">Nothing this week serves it yet.</div>`}</div>
+        <div class="idl-actions"><button type="button" class="idl-btn" data-addq="${i.id}" data-q="${qid}">+ Quarterly goal</button><button type="button" class="idl-btn" data-addw="${i.id}" data-q="${qid}" data-w="${live}">+ Goal for week ${live + 1}</button></div>` : ''}
+      </div>`; }).join('');
+    const loose = q && ideals.length ? (q.goals || []).map((g, gi) => ({ g, gi })).filter(x => (x.g.text || '').trim() && !find(x.g.ideal)) : [];
+    host.innerHTML = `<div class="idl-wrap">
+      <div class="idl-head"><div class="idl-title">Your <em>${y}</em> ideals</div>
+        <div class="idl-years">${years.map(v => `<button type="button" data-year="${v}" class="${v === y ? 'on' : ''}">${v}</button>`).join('')}</div></div>
+      <p class="idl-sub">Who you're becoming this year. Keep it to a few. Every goal below them, quarterly, monthly, weekly and daily, should serve one of these.</p>
+      <div class="idl-ladder"><b>Ideals</b><span>→</span>Quarter<span>→</span>Month<span>→</span>Week<span>→</span>Day</div>
+      ${body}
+      <button type="button" class="idl-add" data-addideal="1">+ Add an ideal${ideals.length ? '' : ` for ${y}`}</button>
+      ${!ideals.length && prevIdeals.length ? `<div class="idl-actions" style="justify-content:center"><button type="button" class="idl-btn" data-copyprev="1">Start from my ${y - 1} ideals</button></div>` : ''}
+      ${!ideals.length ? `<p class="idl-hint" style="text-align:center">3–5 ideals work best. Then link goals to them with the small <b>Ideal</b> tag on each goal.</p>` : ''}
+      ${loose.length && qid === W.qid ? `<div class="idl-loose"><h4>${W.qLabel(qid)} goals not tied to an ideal</h4>${loose.map(x => `<div class="idl-goal"><span class="t">${esc(x.g.text)}</span>${chip({ id: null }, `data-ik="q" data-i="${x.gi}"`)}</div>`).join('')}</div>` : ''}
+    </div>`;
+    host.querySelectorAll('.idl-note').forEach(fit);
+  }
+  window.renderIdeals = render;
+  const fit = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+
+  const vHost = $('view-ideals');
+  if (vHost) {
+    vHost.addEventListener('input', e => {
+      const f = e.target.dataset.f, card = e.target.closest('.idl-card'); if (!f || !card) return;
+      const i = find(card.dataset.id); if (!i) return;
+      i[f] = e.target.value; if (f === 'note') fit(e.target);
+      save();
+    });
+    vHost.addEventListener('click', e => {
+      const t = e.target;
+      const yb = t.closest('[data-year]'); if (yb) { viewYear = +yb.dataset.year; render(); return; }
+      const y = viewYear || focusYear();
+      if (t.closest('[data-addideal]')) {
+        const id = 'id' + Date.now().toString(36);
+        yearRec(y).ideals.push({ id, text: '', note: '', c: nextColor(y) }); save(); viewYear = y; render();
+        setTimeout(() => { const n = $('idl-' + id); if (n) { n.scrollIntoView({ behavior: 'smooth', block: 'center' }); n.querySelector('.idl-name').focus(); } }, 40);
+        return;
+      }
+      if (t.closest('[data-copyprev]')) { yearRec(y).ideals = list(y - 1).map(i => ({ ...i, id: 'id' + Math.random().toString(36).slice(2, 9) })); save(); render(); return; }
+      const del = t.closest('[data-del]');
+      if (del) {
+        if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Remove it?'; setTimeout(() => { if (del.isConnected) { del.classList.remove('sure'); del.textContent = 'Remove'; } }, 3500); return; }
+        const r = yearRec(y); r.ideals = r.ideals.filter(i => i.id !== del.dataset.del); save(); render(); return;
+      }
+      const tick = t.closest('[data-tick]');
+      if (tick) {
+        const [w, gi] = tick.dataset.tick.split(':').map(Number), q = W.all.quarters[tick.dataset.q], g = q && q.weeks[w] && q.weeks[w].goals[gi]; if (!g) return;
+        const was = g.done; g.done = !g.done; W.save(); render();
+        if (!was) { const n = vHost.querySelector(`[data-tick="${w}:${gi}"]`); if (n) celebrate(n, e.clientX, e.clientY); }
+        return;
+      }
+      const addQ = t.closest('[data-addq]'), addW = t.closest('[data-addw]');
+      if (addQ || addW) {
+        const qid = (addQ || addW).dataset.q; if (qid !== W.qid) W.switchQuarter(qid);
+        if (addQ) { W.data.goals.push({ text: '', ideal: addQ.dataset.addq }); W.save(); W.show('vision'); setTimeout(() => { const ins = document.querySelectorAll('#goalList .goal-input'); ins[ins.length - 1]?.focus(); }, 60); }
+        else { const w = +addW.dataset.w; W.data.weeks[w].goals.push({ text: '', done: false, ideal: addW.dataset.addw }); W.save(); W.openWeek(w); setTimeout(() => { const ins = document.querySelectorAll('#weeklyGoalsList .wgoal-input'); const last = ins[ins.length - 1]; if (last) { last.scrollIntoView({ block: 'center' }); last.focus(); } }, 60); }
+        return;
+      }
+      const open = t.closest('[data-open]');
+      if (open && !t.closest('.ideal-chip')) {
+        const qid = open.dataset.q; if (qid && qid !== W.qid) W.switchQuarter(qid);
+        if (open.dataset.open === 'week') W.openWeek(+open.dataset.w); else W.show(open.dataset.open);
+        const m = document.querySelector('#wy-panel .main'); if (m) m.scrollTop = 0;
+      }
+    });
+  }
+  if (window.plannerSortable) plannerSortable({ handle: '[data-sort="idl"]', item: '.idl-card', onMove: ({ from, to }) => {
+    const r = yearRec(viewYear || focusYear()); const [x] = r.ideals.splice(from, 1); r.ideals.splice(to, 0, x); save(); render();
+  } });
+
+  // ── Vision & Goals page: say what the goals hang off ──
+  function visionNote(){
+    const sub = document.querySelector('#view-vision .page-subtitle'); if (!sub) return;
+    const y = yearOfQ(W.qid), n = list(y).length;
+    sub.innerHTML = n ? `Where you're going in ${esc(W.qLabel(W.qid))}. Tag each goal with the ${y} ideal it serves.` : `Define where you're going. <a href="#" data-goideal="" style="color:var(--amber)">Write your ${y} ideals</a> first, then tie each goal to one.`;
+  }
+
+  // ── cover: your ideals under the date ──
+  function cover(){
+    const foot = document.querySelector('#cover .cv-foot'); if (!foot) return;
+    const ideals = list(focusYear()).filter(i => (i.text || '').trim());
+    let el = foot.querySelector('.cv-ideals');
+    if (!ideals.length) { el?.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.className = 'cv-ideals'; const d = foot.querySelector('.cv-date'); d ? d.after(el) : foot.prepend(el); }
+    const html = ideals.map(i => `<span style="--ic:${i.c}"><i></i>${esc(i.text)}</span>`).join('');
+    if (el.innerHTML !== html) el.innerHTML = html;
+  }
+  const cv = $('cover'); if (cv) new MutationObserver(cover).observe(cv, { childList: true });
+
+  // ── little rewards for ticking things off ──
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let toastT;
+  function toast(html){
+    let t = $('wyToast'); if (!t) { t = document.createElement('div'); t.id = 'wyToast'; t.className = 'wy-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.innerHTML = html; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+  function sparks(x, y, many){
+    if (calm || !document.body.animate) return;
+    const cols = ['#d4a853', '#f0c060', '#4a9e6a', '#7fc79a', '#e8e6df'], n = many ? 22 : 9;
+    for (let k = 0; k < n; k++) {
+      const s = document.createElement('div'); s.className = 'wy-spark'; s.style.background = cols[k % cols.length];
+      document.body.appendChild(s);
+      const a = Math.random() * Math.PI * 2, d = (many ? 50 : 26) + Math.random() * (many ? 70 : 26);
+      s.animate([{ transform: `translate(${x - 3}px,${y - 3}px) scale(1)`, opacity: 1 }, { transform: `translate(${x - 3 + Math.cos(a) * d}px,${y - 3 + Math.sin(a) * d}px) scale(.3)`, opacity: 0 }],
+        { duration: 520 + Math.random() * 260, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => s.remove();
+    }
+  }
+  function celebrate(el, x, y, many){
+    el.classList.remove('wy-pop'); void el.offsetWidth; el.classList.add('wy-pop');
+    if (!x && !y) { const r = el.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
+    sparks(x, y, many);
+    try { navigator.vibrate && navigator.vibrate(many ? [12, 40, 18] : 10); } catch(e) {}
+  }
+  const ON = el => el && (el.classList.contains('checked') || el.classList.contains('done') || el.classList.contains('done-block') || el.classList.contains('on'));
+  document.addEventListener('click', e => {
+    const t = e.target.closest('.wgoal-check,.tactic-check,.tactic-plus,.mg-check,.hb-day,.block-item'); if (!t || t.disabled) return;
+    if (t.matches('.block-item') && e.target.closest('.sort-handle,.ideal-chip')) return;
+    const x = e.clientX, y = e.clientY;
+    let find2, before;
+    if (t.matches('.block-item')) {
+      const col = t.closest('.day-col'), day = col && col.dataset.day, bi = [...col.querySelectorAll('.block-item')].indexOf(t);
+      find2 = () => { const c = document.querySelector(`#dailyGrid .day-col[data-day="${day}"]`); return c && c.querySelectorAll('.block-item')[bi]; };
+      before = ON(t);
+    } else if (t.matches('.tactic-plus')) {
+      const i = t.dataset.i;
+      find2 = () => { const b = document.querySelector(`#wyTacticsContainer .tactic-plus[data-i="${i}"]`); return b && b.closest('.tactic-row').querySelector('.tactic-pill'); };
+      const p0 = t.closest('.tactic-row').querySelector('.tactic-pill'); before = p0 && /Done/.test(p0.textContent);
+    } else {
+      const cls = [...t.classList].find(c => /check|hb-day/.test(c)), sel = '.' + cls + Object.entries(t.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, m => '-' + m.toLowerCase())}="${v}"]`).join('');
+      find2 = () => document.querySelector(sel); before = ON(t);
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const n = find2() || t;
+      const now = t.matches('.tactic-plus') ? /Done/.test(n.textContent) : ON(n);
+      if (!now || before) return;
+      const target = n.matches('.hb-day') ? (n.querySelector('i') || n) : n;
+      if (n.matches('.wgoal-check')) {
+        const all = document.querySelectorAll('#weeklyGoalsList .wgoal-check'), done = document.querySelectorAll('#weeklyGoalsList .wgoal-check.checked');
+        if (all.length > 1 && all.length === done.length) { celebrate(target, x, y, true); toast('Every weekly goal done. <b>That\'s the week won.</b>'); return; }
+        const row = n.closest('.wgoal-row'); if (row) { row.classList.remove('wy-glow'); void row.offsetWidth; row.classList.add('wy-glow'); }
+      }
+      if (n.matches('.tactic-check') || t.matches('.tactic-plus')) {
+        const pct = document.querySelector('#wyTacticsContainer .tsb-pct');
+        if (pct && pct.textContent.trim() === '100%') { celebrate(target, x, y, true); toast('Every tactic hit this week. <b>Full execution.</b>'); return; }
+      }
+      celebrate(target, x, y);
+    }));
+  }, true);
+
+  // ── keep everything in step ──
+  function refreshAll(){
+    decorQ(); decorW(); decorM(); decorB(); strip(); weekNav(); banner(); visionNote();
+    if (W.curView === 'overview') overview();
+    if (W.curView === 'ideals' && !typing()) render();
+    cover();
+  }
+  addEventListener('wy:view', e => { closePicker(); const v = e.detail && e.detail.view;
+    if (v === 'overview') overview(); if (v === 'week') { strip(); weekNav(); } if (v === 'vision') visionNote(); banner(); });
+  addEventListener('wy:week', () => { strip(); weekNav(); banner(); });
+  addEventListener('wy:data', refreshAll);
+  addEventListener('storage', e => { if (e.key === K) { S = load(); refreshAll(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { banner(); weekNav(); } });
+  // the Ideals page lives in the sidebar like the other views; scroll to its top when opened
+  document.querySelector('.nav-item[data-view="ideals"]')?.addEventListener('click', () => { viewYear = null; const m = document.querySelector('#wy-panel .main'); if (m) m.scrollTop = 0; }, true);
+  refreshAll();
+})();
+</script>
+
 </body>
 </html>
