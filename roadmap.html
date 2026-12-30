@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Roadmap</title>
+<meta name="claude:search" content="An illustrated year map. A small character walks through 2027 month by month, with a focus for each quarter, stopping at goals and events, with scenery and outfits that change at each stop. Step through with Back, Next stop and Play, drag the year slider, write a focus for each quarter, and add, edit, tick off or drag stops to another month. Ideas without a month wait in a list below. Also called a life roadmap, year timeline or goal journey.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;800&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{--top:#16243f;--low:#4d6f99;--land:#1b2a44;--far:#2f4a70}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:#141218;color:#f4f1ee;font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.month,.bub{font-family:Gabarito,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:12px;padding:0 18px;background:#2c2833;font-weight:600}
+button:hover{background:#3a3543}button:disabled{opacity:.4;cursor:default}
+button.main{background:#f4f1ee;color:#17141c}button.main:hover{background:#fff}
+:focus-visible{outline:3px solid #ffd9a8;outline-offset:2px}
+#stage{position:relative;height:clamp(470px,68vh,600px);overflow:hidden;background:linear-gradient(var(--top),var(--low) 74%)}
+header{position:absolute;z-index:3;left:max(5vw,16px);right:max(5vw,16px);top:22px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+header>*{pointer-events:auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0;font-weight:800}
+header button{background:#141218cc}
+#far,#world{position:absolute;left:0;top:0;bottom:0;will-change:transform}
+#far svg{position:absolute;bottom:138px;left:0;display:block}
+#land{position:absolute;left:0;right:0;bottom:0;height:140px;background:var(--land);border-top:10px solid #f4f1ee26}
+.month{position:absolute;white-space:nowrap;bottom:10px;font-size:18px;font-weight:600;opacity:.85;padding-left:10px;border-left:3px solid #ffffff59}
+#hud{margin-top:12px;max-width:min(560px,74vw)}#hud b{font:600 20px Gabarito,sans-serif;display:block}#hud span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:17px;line-height:1.4;white-space:pre-line}
+.lm{position:absolute;bottom:138px;width:200px;height:210px;pointer-events:none}
+.lm svg,#me svg{display:block;width:100%;height:100%;overflow:visible}
+.stop{position:absolute;bottom:46px;width:132px;margin-left:-66px;min-height:64px;padding:0 4px;background:none;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-size:14px;line-height:1.2;text-align:center}
+.stop{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}.stop:hover{background:#ffffff14}
+.stop.drag{z-index:5;cursor:grabbing;background:#141218e6;transition:none}
+.drop{position:absolute;bottom:0;height:140px;background:#ffffff1f;pointer-events:none}
+.plus{position:absolute;bottom:62px;min-height:44px;background:#ffffff14;font-size:14px;padding:0 14px;transform:translateX(-50%);white-space:nowrap}
+#loose{margin-top:30px}#loose h3{margin:0 0 4px;font-size:22px}#loose p{margin:0 0 12px;color:#c9c3d1}#loose div{display:flex;flex-wrap:wrap;gap:8px}
+.stop i{flex:none;width:18px;height:18px;border-radius:50%;margin:5px 0 6px;border:3px solid #f4f1ee;background:var(--land)}
+.stop.on i{background:#f4f1ee;box-shadow:0 0 0 5px #ffffff40}
+.stop.done i{background:#7fd6a4;border-color:#7fd6a4}
+#me{position:absolute;bottom:128px;width:92px;height:150px;margin-left:-46px;z-index:2}
+#me.drive{width:200px;margin-left:-100px}
+.bub{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#f4f1ee;color:#17141c;font-weight:600;font-size:16px;line-height:1.2;padding:7px 13px;border-radius:12px;white-space:nowrap;transition:opacity .2s}
+.bub:empty,.go .bub{opacity:0}
+.bub::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#f4f1ee}
+.go .l1{animation:sw .5s linear infinite}.go .l2{animation:sw .5s linear -.25s infinite}
+.go .body{animation:bo .25s ease-in-out infinite alternate}
+.l1,.l2{transform-origin:46px 92px}
+@keyframes sw{0%,100%{transform:rotate(26deg)}50%{transform:rotate(-26deg)}}@keyframes bo{to{transform:translateY(-3px)}}
+.wrap{max-width:1240px;margin:auto;padding:20px max(16px,3vw) 60px}
+#year{width:100%;height:44px;margin:0;accent-color:#f4f1ee;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 26px}
+.bar span{margin-left:auto;color:#b9b3c0}
+#card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:start;min-height:120px}
+#card h2{font-size:clamp(26px,4vw,38px);line-height:1.08;margin:2px 0 8px}
+#card p{margin:0;max-width:62ch;color:#d6d1dc;white-space:pre-wrap}
+#card .when{color:#f4f1ee;font-weight:600}
+#card div:last-child{display:flex;gap:8px;flex-wrap:wrap}
+#qs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:34px}
+#qs section{border-radius:16px;padding:18px 10px 12px}
+#qs h3{margin:0 8px 8px;font-size:22px}
+#qs section{display:flex;flex-direction:column}#qs button{width:100%;background:none;text-align:left;padding:8px;font-weight:400;border-radius:10px;line-height:1.3}
+#qs .fo{opacity:1;font-size:17px;line-height:1.4;margin:0 8px 12px;white-space:pre-line}#qs button.ed{margin-top:auto;font-weight:600;background:#ffffff1c;text-align:center}
+#qs button:hover,#qs button.on{background:#ffffff24}
+#qs button b{font-weight:600}#qs .done b{text-decoration:line-through;opacity:.7}
+#qs small{font-size:14px;opacity:.85}#qs p{margin:8px;opacity:.8}
+dialog{border:0;border-radius:18px;background:#221f29;color:inherit;padding:22px;width:min(520px,calc(100vw - 24px));max-height:92vh}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 14px;font-size:26px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:12px}
+label input:not([type=checkbox]),select,textarea{display:block;width:100%;min-height:44px;margin-top:4px;padding:9px 12px;font-size:16px;font-weight:400;background:#141218;border:1px solid #4a4454;border-radius:10px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.ck{display:flex;gap:10px;align-items:center;min-height:36px;margin:0}.ck input{width:22px;height:22px;accent-color:#f4f1ee}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#del{margin-right:auto;color:#ffb3a5}
+#card .tip{color:#b9b3c0;margin-top:10px}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9;background:#f4f1ee;color:#17141c;border-radius:12px;padding:8px 14px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 24px)}
+#msg[hidden]{display:none}#msg button{min-height:36px;background:#17141c;color:#f4f1ee}
+@media(max-width:820px){#qs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#qs,#card{grid-template-columns:minmax(0,1fr)}.bar button{flex:1;padding:0 10px}.bar span{width:100%;margin:0}}
+@media(prefers-reduced-motion:reduce){.go *{animation:none!important}}
+</style></head><body>
+<div id="stage">
+  <header><div><h1>My 2027</h1><div id="hud"><b id="hq"></b><span id="hf"></span></div></div><button id="add">Add a stop</button></header>
+  <div id="far"></div><div id="land"></div>
+  <div id="world"><div id="things"></div><div id="me"><div class="bub" id="bub"></div><div id="fig" style="height:100%"></div></div></div>
+</div>
+<div class="wrap">
+  <input type="range" id="year" min="0" max="1000" value="0" aria-label="Move through the year">
+  <div class="bar"><button id="back">Back</button><button id="next" class="main">Next stop</button><button id="play">Play</button><span id="count"></span></div>
+  <div id="card" aria-live="polite"><div><h2>Loading your year</h2></div><div></div></div>
+  <div id="loose"></div>
+  <div id="qs"></div>
+</div>
+<dialog id="dlg"><form id="form"><h2 id="dt">Add a stop</h2>
+  <label>What is it?<input id="f-title" required maxlength="60"></label>
+  <div class="two"><label>Month<select id="f-m"></select></label>
+  <label>More detail on timing<input id="f-when" maxlength="50" placeholder="For example, end of the month"></label>
+  <label>Scene<select id="f-kind"></select></label>
+  <label>Speech bubble<input id="f-say" maxlength="22"></label></div>
+  <label>Notes<textarea id="f-note" rows="3" maxlength="600"></textarea></label>
+  <label class="ck"><input type="checkbox" id="f-done">Done</label>
+  <div class="act"><button type="button" id="del">Delete</button><button type="button" id="cancel">Cancel</button><button class="main" id="save">Save</button></div>
+</form></dialog>
+<dialog id="dq"><form id="fq"><h2 id="qt">Focus</h2>
+  <label>What will you focus on?<textarea id="q-focus" rows="5" maxlength="500"></textarea></label>
+  <div class="act"><button type="button" id="qcancel" style="margin-left:auto">Cancel</button><button class="main" id="qsave">Save</button></div>
+</form></dialog>
+<div id="msg" role="status" hidden><span id="mt"></span><button id="undo">Undo</button></div>
+<script>
+// ROADMAP inside the planner. Built from the standalone year map.
+// planner_roadmap_v1 = { stops:{ id:{m,order,title,when,kind,say,note,done} }, quarters:{ q1:{focus} } }   (synced)
+// Writes go through the planner window's localStorage, so its sync notices them.
+(function(){
+  const K='planner_roadmap_v1';let ls=window.localStorage;try{if(window.parent.localStorage)ls=window.parent.localStorage}catch(e){}
+  const read=()=>{let d=null;try{d=JSON.parse(ls.getItem(K)||'null')}catch(e){}d=d||{};return{stops:d.stops||{},quarters:d.quarters||{}}};
+  const subs={};const fire=c=>subs[c]&&subs[c]({metadata:{fromCache:false},docs:Object.entries(read()[c]).map(([id,v])=>({id,data:()=>v}))});
+  const change=(path,fn)=>{const[c,id]=path.split('/'),d=read();fn(d[c],id);ls.setItem(K,JSON.stringify(d));fire(c)};
+  window.addEventListener('storage',e=>{if(e.key===K||e.key===null){fire('quarters');fire('stops')}});
+  window.claude={use:async()=>({doc:p=>({set:async v=>change(p,(c,id)=>{c[id]=v}),delete:async()=>change(p,(c,id)=>{delete c[id]})}),collection:c=>({onSnapshot:f=>{subs[c]=f;setTimeout(()=>fire(c),0)}})})};
+})();
+</script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const Y=2027,PAD=130,QN=['January to March','April to June','July to September','October to December'];
+const MN='January February March April May June July August September October November December'.split(' ');
+let mx=Array.from({length:13},(_,i)=>PAD+i*280),W=3620,focus={},loose=[];
+$('f-m').innerHTML='<option value="0">No month yet</option>'+MN.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const R=(x,y,w,h,f,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" rx="${r}"/>`,P=(d,f)=>`<path d="${d}" fill="${f}"/>`,C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const grid=(x,y,c,r,dx,dy,w,h,f)=>Array.from({length:c*r},(_,i)=>R(x+i%c*dx,y+(i/c|0)*dy,w,h,(i*7%5)?f:'#fff3')).join('');
+const palm=(x,h)=>P(`M${x-4} 210Q${x+6} ${210-h/2} ${x} ${210-h}h7Q${x+14} ${210-h/2} ${x+6} 210z`,'#5b2c1c')+[-38,-20,20,38].map(d=>P(`M${x+3} ${210-h}q${d/2} -22 ${d} ${Math.abs(d)>30?16:-6}q${-d/2} -6 ${-d} ${Math.abs(d)>30?-16:6}z`,'#2f6b4a')).join('');
+const CAR=`<g>${P('M8 122q2-20 26-24l22-26q6-6 16-6h48q10 0 18 8l22 22q28 4 30 14v18H8z','#8d97a5')}${P('M62 96l16-20h20v20zM106 96V76h14q6 0 10 5l14 15z','#1d2530')}${R(8,120,182,8,'#59636f',3)}${R(176,106,14,7,'#ffe9b0',2)}${R(8,106,9,7,'#e0523f',2)}${[48,150].map(x=>C(x,128,18,'#16161b')+C(x,128,9,'#c9ced6')).join('')}</g>`;
+// each scene: a landmark on the road, and what the character wears there
+const S={
+ work:['Work',R(30,20,130,190,'#24395c')+R(30,20,18,190,'#1a2b47')+grid(60,36,3,6,32,26,20,14,'#ffe2a3')+R(98,186,28,24,'#ffe2a3'),'jacket'],
+ ramadan:['Ramadan',P('M158-20a25 25 0 1 0 17 36a21 21 0 0 1-17-36z','#fff4d2')+R(24,40,18,170,'#dfe7ee')+P('M20 42h26l-13-30z','#5fb0a0')+R(20,84,26,6,'#5fb0a0')+R(56,124,126,86,'#eef2f5')+P('M70 124c-4-44 34-50 49-74 15 24 53 30 49 74z','#5fb0a0')+R(56,120,126,8,'#cfd9e1')+[74,109,144].map(x=>P(`M${x} 210v-38q10-22 20 0v38z`,'#31566b')).join(''),'thobe'],
+ write:['Writing',R(60,60,120,150,'#f4f1ee',4)+R(60,60,120,34,'#d8543f',4)+R(72,106,96,8,'#2b2733')+[124,138,152,166].map(y=>R(72,y,y==166?60:96,5,'#a9a2b2')).join('')+R(72,180,44,20,'#c9c2cf')+R(68,205,8,5,'#2b2733')+R(164,205,8,5,'#2b2733'),'jacket'],
+ licence:['Driving test',R(114,100,8,110,'#c9ced6')+R(76,22,84,84,'#fff',8)+P('M100 38h16v38h24v14h-40z','#d42a2a')+P('M20 210l12-46h12l12 46z','#ef7b34')+R(27,182,22,8,'#fff'),'jacket'],
+ study:['Study',R(20,130,170,80,'#8b7a66')+grid(32,146,2,2,24,28,12,18,'#ffe2a3')+grid(138,146,2,2,24,28,12,18,'#ffe2a3')+R(78,50,52,160,'#a08d76')+P('M78 50h52L104-34z','#5b5148')+[74,126].map(x=>P(`M${x} 52h9l-4-26z`,'#5b5148')).join('')+C(104,76,13,'#fff6dd')+R(103,67,2,10,'#222')+R(103,75,8,2,'#222')+P('M92 210v-44q12-20 24 0v44z','#3c332b'),'hoodie'],
+ run:['Running',R(20,40,10,170,'#f4f1ee')+R(174,40,10,170,'#f4f1ee')+R(12,30,180,42,'#d8543f',4)+Array.from({length:36},(_,i)=>R(12+(i%18)*10,72+(i/18|0)*8,10,8,(i+(i/18|0))%2?'#fff':'#1d1a22')).join('')+`<text x="102" y="60" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="24" fill="#fff">5K</text>`,'vest'],
+ travel:['Travel',C(160,40,30,'#ffe1a1')+R(66,30,50,180,'#b8623a')+R(66,30,12,180,'#9a4d2c')+[66,80,94,108].map(x=>R(x,20,8,12,'#b8623a')).join('')+R(80,-8,22,30,'#b8623a')+P('M80-8q11-24 22 0z','#e8b04a')+[56,100,144].map(y=>P(`M84 ${y+24}v-14q7-14 14 0v14z`,'#5b2410')).join('')+R(0,160,66,50,'#c97646')+P('M20 210v-26q12-18 24 0v26z','#5b2410')+palm(150,104)+palm(182,72),'pack'],
+ car:['Car',`<g transform="translate(6 66)">${CAR}</g>`,'jacket'],
+ money:['Money',P('M20 96L104 44l84 52z','#e9e2d4')+R(26,96,156,12,'#cfc5b2')+[38,72,106,140].map(x=>R(x,108,18,80,'#e9e2d4')).join('')+R(20,188,168,22,'#cfc5b2')+C(104,78,13,'#e2b04a')+`<text x="104" y="85" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="19" fill="#4a3510">£</text>`,'jacket'],
+ boxing:['Boxing',P('M60-20h20l40 190H20zM140-20h20l30 190H90z','#ffffff1f')+R(0,172,200,38,'#31527a')+R(0,166,200,8,'#e8edf2')+[4,186].map(x=>R(x,86,10,84,'#d8362f',3)).join('')+[96,118,140].map((y,i)=>R(8,y,184,4,['#d8362f','#fff','#4d82c4'][i])).join(''),'boxer'],
+ home:['Home',R(36,70,128,140,'#7c4658')+R(36,70,20,140,'#653848')+P('M24 74L100 10l76 64z','#33202f')+R(136,18,14,34,'#33202f')+R(66,92,30,32,'#ffd98a')+R(110,92,30,32,'#ffd98a')+R(66,146,34,32,'#ffd98a')+R(116,146,28,64,'#f4f1ee',2)+C(138,180,3,'#33202f'),'jacket'],
+ football:['Football',R(6,96,8,114,'#fff')+R(186,96,8,114,'#fff')+R(6,90,188,9,'#fff',3)+Array.from({length:13},(_,i)=>R(18+i*14,99,1.5,111,'#ffffff59')).join('')+Array.from({length:7},(_,i)=>R(14,112+i*14,172,1.5,'#ffffff59')).join('')+C(28,198,12,'#fff')+P('M28 191l6 5-2 7h-8l-2-7z','#17151c'),'kit'],
+ theory:['Theory test',R(44,40,116,170,'#2f6f8f',6)+R(44,40,14,170,'#245873',6)+R(72,58,74,40,'#fff',4)+P('M109 62l17 30H92z','#d42a2a')+P('M109 71l9 17h-18z','#fff')+[116,142,168].map((y,i)=>R(74,y,14,14,'#fff',2)+R(96,y+4,48,6,'#bfe0ee')+(i<2?`<path d="M77 ${y+7}l4 4 6-9" stroke="#2f8f5a" stroke-width="3" fill="none"/>`:'')).join(''),'jacket'],
+ books:['Exam prep',R(14,20,176,190,'#5a4636',4)+[32,92,152].map((y,r)=>R(24,y,156,48,'#3a2c22')+Array.from({length:11},(_,i)=>R(27+i*14,y+4+(i*5+r*3)%12,11,44-(i*5+r*3)%12,['#d8543f','#e9e2d4','#4f8f86','#e2b04a','#6d7fa8'][(i*3+r)%5])).join('')).join(''),'hoodie'],
+ event:['Boxing event',P('M50-20h20l40 160H10zM130-20h20l40 160H90z','#ffffff24')+R(18,120,164,30,'#31527a')+R(18,114,164,8,'#e8edf2')+[22,168].map(x=>R(x,56,8,60,'#d8362f',3)).join('')+[64,80,96].map((y,i)=>R(26,y,148,3,['#d8362f','#fff','#4d82c4'][i])).join('')+Array.from({length:8},(_,i)=>C(12+i*25,168+(i%2)*6,11,'#1b1420')+R(-1+i*25,176+(i%2)*6,26,34,'#1b1420',8)).join(''),'jacket'],
+ star:['Something else',R(98,40,8,170,'#f4f1ee')+P('M106 42h74l-18 24 18 24h-74z','#d8543f'),'jacket']
+};
+$('f-kind').innerHTML=Object.entries(S).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+const SK='#5a3828',HR='#17110f';
+function person(o){
+ const c={jacket:['#5c3c2b','#24222a'],thobe:['#f1f0ea','#f1f0ea'],hoodie:['#6d7687','#2c3446'],vest:['#f4f1ee','#17151c'],pack:['#d9c6a4','#5d5a45'],boxer:[SK,'#d8362f'],kit:['#c8202f','#f4f1ee']}[o]||['#5c3c2b','#24222a'];
+ const bare=o=='vest'||o=='boxer'||o=='kit',arm=bare?SK:c[0];
+ const leg=(k,x)=>`<g class="${k}">${R(x,88,14,46,bare?SK:c[1],3)}${bare?R(x-1,86,16,20,c[1],3):''}${R(x-1,132,22,10,o=='vest'?'#e8587a':'#f4f1ee',4)}</g>`;
+ return `<svg viewBox="0 0 92 142" aria-hidden="true">${leg('l2',46)}${leg('l1',32)}<g class="body">${o=='pack'?R(16,46,18,40,'#b0442e',7):''}
+ ${R(28,42,36,o=='thobe'?84:50,c[0],9)}${o=='jacket'?R(43,44,10,46,'#121116')+R(28,86,36,6,'#432a1d',3):''}${o=='hoodie'?P('M32 44q14 16 28 0l-4 14H36z','#586072'):''}${o=='boxer'?R(28,84,36,8,'#fff',2):''}${o=='vest'?R(28,58,36,7,'#d8543f'):''}
+ ${o=='boxer'?`<path d="M32 50L20 70L34 62M60 50L72 70L64 58" stroke="${SK}" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${C(35,54,10,'#d8362f')}${C(66,52,10,'#d8362f')}`:R(20,46,11,38,arm,5)+R(61,46,11,38,arm,5)+C(25,86,5.5,SK)+C(67,86,5.5,SK)}
+ ${o=='kit'?R(20,46,11,16,c[0],4)+R(61,46,11,16,c[0],4)+R(42,42,8,4,'#fff')+R(32,116,14,16,'#17151c')+R(46,116,14,16,'#17151c'):''}${o=='hoodie'?R(58,70,22,17,'#c9553f',2)+R(61,70,2,17,'#fff'):''}
+ ${R(40,32,12,14,'#4a2d20')}${R(30,6,33,34,SK,13)}${P('M28 20Q26 1 46 1q21 0 19 18-4-7-12-7H38q-6 0-10 8z',o=='thobe'?'#f1f0ea':HR)}${C(49,22,2.3,'#fff')}${C(59,22,2.3,'#fff')}${C(50,22,1.4,'#111')}${C(60,22,1.4,'#111')}<path d="M49 31q5 3 9 0" stroke="#2a1710" stroke-width="2" fill="none" stroke-linecap="round"/></g></svg>`}
+const driver=()=>`<svg viewBox="0 -8 200 150" aria-hidden="true"><g class="body">${CAR.replace('#1d2530','#1d2530')}${C(116,85,8,SK)}${P('M107 84q0-10 10-10 8 0 8 7z',HR)}</g></svg>`;
+// far skyline, drawn once and tinted by the season
+{let d='M0 200',x=0,i=0,w=5200;while(x<w){const h=[60,96,74,130,52,84,112,66][i%8],b=[70,54,88,46,110,64,58,96][i%8];d+=i%8==3?`V${200-h}l${b/2} -34l${b/2} 34`:i%8==4?`Q${x+b/2} ${200-h-30} ${x+b} ${200-h}`:`V${200-h}H${x+b}`;x+=b;i++}
+$('far').innerHTML=`<svg width="${w}" height="200" aria-hidden="true"><path d="${d}V200z" style="fill:var(--far)"/></svg>`}
+
+const Q=[['#13223f','#5b80ab','#1b2a44','#34527c'],['#14535c','#8cc9ac','#143f3d','#3f8f86'],['#9c3527','#f3ab62','#5e2317','#cc6a43'],['#371b4b','#bf5a80','#2a1638','#6b3568']];
+const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t).toString(16).padStart(2,'0')).join('');
+let stops=[],cur=-1,pos=PAD,raf=0,timer=0,playing=false,db=null,loaded=false,editing=null,lastDel=null,fig='';
+const x=s=>s.x;
+// stops sit evenly inside their month
+function place(){let a=PAD;for(let m=1;m<13;m++){const l=stops.filter(s=>s.m==m),w=Math.max(280,l.length*220);mx[m-1]=a;l.forEach((s,i)=>s.x=a+(i+.5)*w/l.length);a+=w}mx[12]=a;W=a+PAD}
+const mAt=p=>{let m=0;while(m<11&&p>=mx[m+1]-1)m++;return m},qAt=p=>mAt(p)/3|0;
+
+let cam=0;
+function draw(){
+ const V=$('stage').clientWidth;cam=Math.max(0,Math.min(W-V,pos-V*.42));
+ $('world').style.transform=`translate3d(${-cam}px,0,0)`;$('far').style.transform=`translate3d(${-cam*.4}px,0,0)`;$('me').style.left=pos+'px';
+ // blend into the next season over the last sixth of each quarter
+ const q=qAt(pos),f=Math.max(0,((pos-mx[q*3])/(mx[q*3+3]-mx[q*3])-.87)/.13),n=Q[Math.min(3,q+1)];
+ ['--top','--low','--land','--far'].forEach((k,i)=>$('stage').style.setProperty(k,mix(Q[q][i],n[i],Math.min(1,f))));
+ if($('hq').textContent!=QN[q])$('hq').textContent=QN[q];const fo=focus[q+1]||'';if($('hf').textContent!=fo)$('hf').textContent=fo;
+ if(document.activeElement!=$('year')||raf)$('year').value=(pos-PAD)/(W-2*PAD)*1000;
+}
+function dress(moving){
+ const s=stops[cur],got=stops.find(a=>a.kind=='car'),drive=moving&&got&&pos>x(got)+4,o=drive?'drive':moving&&fig&&fig!='drive'?fig:s?(S[s.kind]||S.star)[2]:'jacket';
+ const pc=document.querySelector('.lm[data-k=car]');if(pc)pc.style.visibility=got&&pos>x(got)+4?'hidden':'';
+ $('me').className=(moving?'go ':'')+(drive?'drive':'');
+ if(o!=fig){fig=o;$('fig').innerHTML=drive?driver():person(o)}
+ $('bub').textContent=s&&!moving?s.say||'':'';
+}
+function render(){
+ place();
+ $('things').innerHTML=MN.map((m,i)=>`<div class="month" style="left:${mx[i]}px">${m}</div>`+(stops.some(s=>s.m==i+1)?'':`<button class="plus" data-add="${i+1}" style="left:${(mx[i]+mx[i+1])/2}px">Add to ${m}</button>`)).join('')+stops.map(s=>`<div class="lm" data-k="${esc(s.kind)}" style="left:${x(s)+22}px"><svg viewBox="0 0 200 210" aria-hidden="true">${(S[s.kind]||S.star)[1]}</svg></div>`).join('')
+ +stops.map((s,i)=>`<button class="stop${i==cur?' on':''}${s.done?' done':''}" data-i="${i}" style="left:${x(s)}px"><i></i>${esc(s.title)}</button>`).join('');
+ $('qs').innerHTML=Q.map((c,q)=>{const l=stops.map((s,i)=>[s,i]).filter(([s])=>Math.ceil(s.m/3)==q+1);
+  return `<section style="background:${mix(c[0],c[2],.35)}"><h3>${QN[q]}</h3>${focus[q+1]?`<p class="fo">${esc(focus[q+1])}</p>`:'<p>No focus written yet</p>'}${l.map(([s,i])=>`<button data-i="${i}" class="${i==cur?'on ':''}${s.done?'done':''}"><b>${esc(s.title)}</b></button>`).join('')}<button class="ed" data-q="${q+1}">${focus[q+1]?'Edit focus':'Write focus'}</button></section>`}).join('');
+ $('loose').innerHTML=loose.length?`<h3>No month yet</h3><p>Tap one to give it a month.</p><div>${loose.map(s=>`<button data-l="${esc(s.id)}">${esc(s.title)}</button>`).join('')}</div>`:'';
+ card();dress(!!raf);draw();
+}
+function card(){
+ const s=stops[cur],n=stops.length;
+ $('back').disabled=cur<0;$('next').disabled=!n||cur>=n-1;$('play').disabled=!n;$('play').textContent=playing?'Pause':'Play';
+ $('count').textContent=n?(cur<0?`${n} stops`:`Stop ${cur+1} of ${n}`):'';
+ document.querySelectorAll('[data-i]').forEach(b=>b.classList.toggle('on',b.dataset.i==cur));
+ $('card').innerHTML=s?`<div><div class="when">${MN[s.m-1]}${s.when?', '+esc(s.when):''}${s.done?', done':''}</div><h2>${esc(s.title)}</h2><p>${esc(s.note)}</p></div><div><button data-tick>${s.done?'Mark not done':'Mark done'}</button><button data-mv="-1" ${cur==0&&s.m==1?'disabled':''}>Earlier</button><button data-mv="1" ${cur==n-1&&s.m==12?'disabled':''}>Later</button><button data-edit>Edit</button></div>`
+ :!loaded?'<div><h2>Loading your year</h2></div><div></div>':n?`<div><div class="when">Start of the year</div><h2>First stop: ${esc(stops[0].title)}</h2><p>Press Next stop to walk there, Play to go through the whole year, or tap any stop. Drag a stop along the road to move it to another month.</p></div><div></div>`
+ :'<div><h2>No stops yet</h2><p>Add the first thing you want to happen in 2027.</p></div><div></div>';
+}
+function walk(to,then){
+ cancelAnimationFrame(raf);const a=pos,d=Math.abs(to-a),T=still?1:Math.min(3200,500+d*4.2),t0=performance.now();
+ if(d<1){raf=0;dress(false);draw();then&&then();return}
+ const f=t=>{const k=Math.min(1,(t-t0)/T);pos=a+(to-a)*(k<.5?2*k*k:1-((2-2*k)**2)/2);$('fig').style.transform=to<a?'scaleX(-1)':'';dress(k<1);draw();if(k<1)raf=requestAnimationFrame(f);else{raf=0;$('fig').style.transform='';draw();then&&then()}};
+ raf=requestAnimationFrame(f)}
+function go(i,then){cur=Math.max(-1,Math.min(stops.length-1,i));card();walk(cur<0?PAD:x(stops[cur]),then)}
+function stop(){playing=false;clearTimeout(timer);card()}
+function step(){if(!playing)return;if(cur>=stops.length-1)return stop();go(cur+1,()=>{timer=setTimeout(step,1700)})}
+$('next').onclick=()=>{stop();go(cur+1)};$('back').onclick=()=>{stop();go(cur-1)};
+$('play').onclick=()=>{if(playing)return stop();playing=true;if(cur>=stops.length-1){cur=-1;pos=PAD}step();card()};
+$('year').oninput=e=>{stop();cancelAnimationFrame(raf);raf=0;pos=PAD+e.target.value/1000*(W-2*PAD);let i=-1;stops.forEach((s,j)=>{if(x(s)<=pos+2)i=j});if(i!=cur){cur=i;card()}dress(false);draw()};
+document.addEventListener('click',e=>{if(dragged){dragged=false;return}const b=e.target.closest('[data-i]');if(b){stop();go(+b.dataset.i);if(b.closest('#qs'))$('stage').scrollIntoView({behavior:still?'auto':'smooth'})}
+ if(e.target.closest('[data-edit]'))open(stops[cur]);
+ if(e.target.closest('[data-tick]')){const s=stops[cur];put({...s,done:!s.done})}
+ const m=e.target.closest('[data-mv]');if(m)nudge(+m.dataset.mv);
+ const a=e.target.closest('[data-add]');if(a)open(null,{kind:'star',m:a.dataset.add});
+ const l=e.target.closest('[data-l]');if(l)open(loose.find(s=>s.id==l.dataset.l));
+ const q=e.target.closest('[data-q]');if(q)openQ(+q.dataset.q)});
+// put a stop at a place in a month, then save every stop whose order changed
+let busy=false,late=null,before=null;
+async function arrange(id,m,at){
+ if(!db){say('Not connected, so this was not saved. Reload and try again.');return}
+ if(busy){say('Still saving the last move. Try again.');return}
+ const s=stops.find(a=>a.id==id),old={id,m:s.m,at:stops.filter(a=>a.m==s.m).indexOf(s)},l=stops.filter(a=>a.m==m&&a.id!=id);l.splice(at,0,s);
+ const ch=l.map((a,i)=>({...a,m,order:i})).filter(a=>{const o=stops.find(b=>b.id==a.id);return o.m!=a.m||o.order!=a.order});if(!ch.length)return;
+ busy=true;late=null;const all=stops.concat(loose).map(a=>ch.find(b=>b.id==a.id)||a);want=id;load(all);
+ let ok=true;for(const a of ch)if(!await put(a)){ok=false;break}
+ busy=false;if(late)load(late);if(ok){before=old;lastDel=null;say(`${s.title} is now in ${MN[m-1]}.`,true)}}
+function nudge(d){const s=stops[cur],l=stops.filter(a=>a.m==s.m),i=l.indexOf(s)+d;
+ if(l[i])arrange(s.id,s.m,i);else{const m=s.m+d;if(m>0&&m<13)arrange(s.id,m,d<0?stops.filter(a=>a.m==m).length:0)}}
+// drag a stop along the road
+let dragged=false,D=null;
+const aim=()=>{const p=D.cx-$('stage').getBoundingClientRect().left+cam,m=mAt(p)+1;D.m=m;D.at=stops.filter(a=>a.m==m&&a.id!=D.id&&a.x<p).length;D.b.style.left=p+'px';D.z.style.left=mx[m-1]+'px';D.z.style.width=mx[m]-mx[m-1]+'px'};
+function edge(){if(!D?.on)return;const r=$('stage').getBoundingClientRect(),V=r.width,l=D.cx-r.left,v=l<70?-9:l>V-70?9:0;if(v){cam=Math.max(0,Math.min(W-V,cam+v));$('world').style.transform=`translate3d(${-cam}px,0,0)`;aim()}requestAnimationFrame(edge)}
+$('things').addEventListener('pointerdown',e=>{dragged=false;const b=e.target.closest('.stop');if(!b||e.button||busy)return;D={b,id:stops[b.dataset.i].id,x0:e.clientX,cx:e.clientX}});
+addEventListener('pointermove',e=>{if(!D)return;D.cx=e.clientX;if(!D.on){if(Math.abs(D.cx-D.x0)<8)return;stop();if(raf){cancelAnimationFrame(raf);raf=0;dress(false)}D.on=true;D.b.setPointerCapture(e.pointerId);D.b.classList.add('drag');D.z=document.createElement('div');D.z.className='drop';$('things').prepend(D.z);edge()}aim()});
+function drop(save){const d=D;D=null;if(!d?.on)return;d.z.remove();dragged=true;setTimeout(()=>dragged=false,80);if(save)arrange(d.id,d.m,d.at);if(!busy)render()}
+addEventListener('pointerup',()=>drop(true));addEventListener('pointercancel',()=>drop(false));
+let eq=0;function openQ(q,v){stop();eq=q;$('qt').textContent=QN[q-1];$('q-focus').value=v??focus[q]??'';$('dq').showModal()}
+$('qcancel').onclick=()=>$('dq').close();
+$('fq').onsubmit=async e=>{e.preventDefault();if(!db){say('Not connected, so this was not saved. Reload and try again.');return}$('qsave').disabled=true;try{await db.doc('quarters/q'+eq).set({focus:$('q-focus').value.trim()});$('dq').close()}catch(x){say('That did not save. Try again.')}$('qsave').disabled=false};
+document.addEventListener('keydown',e=>{if($('dlg').open||$('dq').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key=='ArrowRight'&&cur<stops.length-1){stop();go(cur+1)}if(e.key=='ArrowLeft'&&cur>=0){stop();go(cur-1)}});
+addEventListener('resize',draw);
+
+// editing and saving
+const F=['title','m','when','kind','say','note','done'];
+const val=()=>Object.fromEntries(F.map(k=>{const e=$('f-'+k);return[k,e.type=='checkbox'?e.checked:e.value.trim()]}));
+function open(s,draft){stop();editing=s?.id||null;$('dt').textContent=s?'Edit stop':'Add a stop';$('del').hidden=!s;const v=draft||s||{kind:'star',m:stops[cur]?.m||mAt(pos)+1};F.forEach(k=>{const e=$('f-'+k);e.type=='checkbox'?e.checked=!!v[k]:e.value=v[k]||(k=='m'?0:'')});$('dlg').showModal()}
+$('add').onclick=()=>open();$('cancel').onclick=()=>$('dlg').close();
+let hide;function say(t,u){$('mt').textContent=t;$('undo').hidden=!u;$('msg').hidden=false;clearTimeout(hide);hide=setTimeout(()=>$('msg').hidden=true,7000)}
+async function put(s){const{id,x:_,q:__,...d}=s;if(!db){say('Not connected, so this was not saved. Reload and try again.');return false}
+ try{await db.doc('stops/'+id).set(d);return true}catch(e){say('That did not save. Try again.');return false}}
+$('form').onsubmit=async e=>{e.preventDefault();const v=val(),all=stops.concat(loose),old=all.find(a=>a.id==editing);v.m=+v.m;v.order=old&&old.m==v.m?old.order:Math.max(-1,...all.filter(a=>a.m==v.m).map(a=>a.order))+1;
+ $('save').disabled=true;const id=editing||'s'+Date.now().toString(36);if(await put({id,...v})){$('dlg').close();if(v.m)want=id}$('save').disabled=false;take()};
+$('del').onclick=async()=>{const s=stops.concat(loose).find(a=>a.id==editing);if(!s||!db)return;try{await db.doc('stops/'+s.id).delete();lastDel=s;before=null;$('dlg').close();say('Deleted '+s.title+'.',true)}catch(e){say('That did not delete. Try again.')}};
+$('undo').onclick=()=>{$('msg').hidden=true;if(lastDel){if(lastDel.m)want=lastDel.id;put(lastDel);lastDel=null}else if(before){const b=before;before=null;arrange(b.id,b.m,b.at)}};
+let want=null;
+function take(){if(!want)return;const i=stops.findIndex(s=>s.id==want);if(i>=0&&!$('dlg').open){want=null;go(i)}}
+function load(list){
+ if(D?.on){late=list;setTimeout(()=>{if(!D&&late==list&&!busy)load(list)},400);return}
+ const id=stops[cur]?.id,first=!loaded;loaded=true;
+ const all=list.map(s=>({...s,m:Math.min(12,Math.max(0,+s.m|0)),order:+s.order||0})).sort((a,b)=>a.m-b.m||a.order-b.order||(a.id<b.id?-1:1));stops=all.filter(s=>s.m);loose=all.filter(s=>!s.m);place();
+ if(first){const n=new Date();if(n.getFullYear()==Y){pos=mx[n.getMonth()];stops.forEach((s,i)=>{if(x(s)<=pos)cur=i})}if(keep.id){const i=stops.findIndex(s=>s.id==keep.id);if(i>=0){cur=i;pos=x(stops[i])}}}
+ else if(id){const i=stops.findIndex(s=>s.id==id);cur=i<0?Math.min(cur,stops.length-1):i;if(!raf&&!want)pos=cur<0?PAD:x(stops[cur])}
+ if(!raf)dress(false);render();take()}
+let keep={};
+window.claude?.hot?.snapshot?.(()=>({id:stops[cur]?.id,draft:$('dlg').open?{id:editing,v:val()}:null,fq:$('dq').open?[eq,$('q-focus').value]:null}));
+async function start(d){keep=d||{};dress(false);render();if(keep.draft)open(keep.draft.id?{id:keep.draft.id}:null,keep.draft.v);if(keep.fq)openQ(...keep.fq);
+ const slow=setTimeout(()=>{if(!loaded){loaded=true;card();loaded=false;say('Still loading your stops.')}},10000);
+ try{db=await window.claude?.use?.('db')}catch(e){}
+ if(!db){clearTimeout(slow);$('card').innerHTML='<div><h2>Your stops did not load</h2><p>Reload the planner and try again.</p></div><div></div>';return}
+ db.collection('quarters').onSnapshot(s=>{focus={};s.docs.forEach(a=>focus[a.id.slice(1)]=String(a.data().focus||''));render()},()=>say('Your focus notes did not load. Reload the page.'));
+ db.collection('stops').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;clearTimeout(slow);const l=s.docs.map(a=>({...a.data(),id:a.id}));if(busy)late=l;else load(l)},()=>{clearTimeout(slow);say('Your stops did not load. Reload the page.')})}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}</script></body></html>
