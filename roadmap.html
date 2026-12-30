@@ -53,14 +53,13 @@ header button{background:#141218cc}
 #card p{margin:0;max-width:62ch;color:#d6d1dc;white-space:pre-wrap}
 #card .when{color:#f4f1ee;font-weight:600}
 #card div:last-child{display:flex;gap:8px;flex-wrap:wrap}
-#qs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:34px}
-#qs section{border-radius:16px;padding:18px 10px 12px}
-#qs h3{margin:0 8px 8px;font-size:22px}
-#qs section{display:flex;flex-direction:column}#qs button{width:100%;background:none;text-align:left;padding:8px;font-weight:400;border-radius:10px;line-height:1.3}
-#qs .fo{opacity:1;font-size:17px;line-height:1.4;margin:0 8px 12px;white-space:pre-line}#qs button.ed{margin-top:auto;font-weight:600;background:#ffffff1c;text-align:center}
-#qs button:hover,#qs button.on{background:#ffffff24}
-#qs button b{font-weight:600}#qs .done b{text-decoration:line-through;opacity:.7}
-#qs small{font-size:14px;opacity:.85}#qs p{margin:8px;opacity:.8}
+#qs{margin-top:34px;padding-top:26px;border-top:1px solid #ffffff1f;min-height:230px}
+#qs .q{font-size:14px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#ff7a66;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#qs .q .e{text-transform:inherit;flex:1;max-width:420px}#qs .q div{display:flex;gap:4px}
+#qs .q button{min-height:44px;min-width:44px;padding:0 10px;background:none;color:#b9b3c0;font-size:14px}#qs .q button:hover{background:#ffffff14}#qs .q button.on{background:#ffffff1f;color:#f4f1ee}
+#qs h3{margin:4px 0 2px;font-size:24px;line-height:1.25;max-width:760px}
+#qs .fo{font-size:17px;line-height:1.5;max-width:760px;white-space:pre-wrap}
+#qs .mk{margin:12px 0 0;width:100%;padding:12px 16px;font-size:16px;font-weight:600;background:#ffffff12;border-radius:10px}#qs .mk:hover{background:#ffffff1c}
 dialog{border:0;border-radius:18px;background:#221f29;color:inherit;padding:22px;width:min(520px,calc(100vw - 24px));max-height:92vh}
 dialog::backdrop{background:#000a}
 dialog h2{margin:0 0 14px;font-size:26px}
@@ -77,9 +76,7 @@ label input:not([type=checkbox]),select,textarea{display:block;width:100%;min-he
 .e::placeholder{color:inherit;opacity:.6}
 h1 .e{width:min(560px,56vw)}header button{white-space:nowrap}#card .when{display:flex;gap:4px;align-items:baseline}#card .when b{white-space:nowrap;font-weight:600}#card .when .e{margin:0;width:auto;flex:1;max-width:320px}
 #card div:first-child{min-width:0}#card .e.n{min-height:44px;max-width:640px}
-#qs .e{width:100%;margin:0 0 6px}#qs h3{margin:0}#qs .fo{margin:0;min-height:96px;white-space:pre-wrap;font-size:17px;line-height:1.4}
-@media(max-width:820px){#qs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){#qs,#card{grid-template-columns:minmax(0,1fr)}.bar button{flex:1;padding:0 10px}.bar span{width:100%;margin:0}}
+@media(max-width:560px){#card{grid-template-columns:minmax(0,1fr)}#qs .q{align-items:flex-start;flex-direction:column-reverse;gap:6px}#qs .q .e{width:calc(100% + 16px);flex:none}.bar button{flex:1;padding:0 10px}.bar span{width:100%;margin:0}}
 @media(prefers-reduced-motion:reduce){.go *{animation:none!important}}
 </style></head><body>
 <div id="stage">
@@ -181,7 +178,8 @@ function draw(){
  // blend into the next season over the last sixth of each quarter
  const q=qAt(pos),f=Math.max(0,((pos-mx[q*3])/(mx[q*3+3]-mx[q*3])-.87)/.13),n=Q[Math.min(3,q+1)];
  ['--top','--low','--land','--far'].forEach((k,i)=>$('stage').style.setProperty(k,mix(Q[q][i],n[i],Math.min(1,f))));
- if($('hq').textContent!=qn(q))$('hq').textContent=qn(q);const fo=focus[q+1]||'';if($('hf').textContent!=fo)$('hf').textContent=fo;
+ if($('hq').textContent!=qn(q))$('hq').textContent=qn(q);const fo=meta['q'+(q+1)]?.head||focus[q+1]||'';if($('hf').textContent!=fo)$('hf').textContent=fo;
+ if(q!=shown)panel();
  if(document.activeElement!=$('year')||raf)$('year').value=(pos-PAD)/(W-2*PAD)*1000;
 }
 function dress(moving){
@@ -197,9 +195,17 @@ function render(){
  $('things').innerHTML=MN.map((m,i)=>`<div class="month" style="left:${mx[i]}px">${m}</div>`+(stops.some(s=>s.m==i+1)?'':`<button class="plus" data-add="${i+1}" style="left:${(mx[i]+mx[i+1])/2}px">Add to ${m}</button>`)).join('')+stops.map(s=>`<div class="lm" data-k="${esc(s.kind)}" style="left:${x(s)+22}px"><svg viewBox="0 0 200 210" aria-hidden="true">${(S[s.kind]||S.star)[1]}</svg></div>`).join('')
  +stops.map((s,i)=>`<button class="stop${i==cur?' on':''}${s.done?' done':''}" data-i="${i}" style="left:${x(s)}px"><i></i>${esc(s.title)}</button>`).join('');
  if(!typing($('pt')))$('pt').value=meta.page?.title||'My 2027';
- if(!typing($('qs')))$('qs').innerHTML=Q.map((c,q)=>`<section style="background:${mix(c[0],c[2],.35)}"><h3><textarea class="e" rows="1" data-f="name" data-id="q${q+1}" maxlength="40" aria-label="Name of quarter ${q+1}">${esc(qn(q))}</textarea></h3><textarea class="e fo" rows="4" data-f="focus" data-id="q${q+1}" maxlength="500" placeholder="Write your focus" aria-label="Focus for ${QN[q]}">${esc(focus[q+1])}</textarea></section>`).join('');
+ panel(true);
  $('loose').innerHTML=loose.length?`<h3>No month yet</h3><p>Tap one to give it a month.</p><div>${loose.map(s=>`<button data-l="${esc(s.id)}">${esc(s.title)}</button>`).join('')}</div>`:'';
  card();dress(!!raf);draw();fit();
+}
+// the focus panel follows the character: it shows the quarter they are standing in
+let shown=-1;
+function panel(force){
+ const q=qAt(pos);if(q==shown&&!force||typing($('qs'))?.dataset.id=='q'+(q+1))return;shown=q;
+ const d=meta['q'+(q+1)]||{},end=MN[q*3+2],f=(k,c,n,ph,l,rows)=>`<textarea class="e ${c}" rows="${rows||1}" data-f="${k}" data-id="q${q+1}" maxlength="${n}" placeholder="${ph}" aria-label="${l}">${esc(k=='name'?qn(q):d[k])}</textarea>`;
+ $('qs').innerHTML=`<div class="q">${f('name','',40,QN[q],'Name of this quarter')}<div>${QN.map((n,i)=>`<button data-go="${i}" class="${i==q?'on':''}" aria-label="Go to ${n}">Q${i+1}</button>`).join('')}</div></div><h3>${f('head','',80,'Your focus in one line','Focus headline')}</h3>${f('focus','fo',500,'What this quarter looks like','About this quarter',2)}${f('mark','mk',120,'Where you want to be by the end of '+end,'Where you want to be by the end of '+end)}`;
+ fit();
 }
 function card(){
  const s=stops[cur],n=stops.length;
@@ -226,6 +232,7 @@ $('year').oninput=e=>{stop();cancelAnimationFrame(raf);raf=0;pos=PAD+e.target.va
 document.addEventListener('click',e=>{if(dragged){dragged=false;return}const b=e.target.closest('[data-i]');if(b){stop();go(+b.dataset.i)}
  if(e.target.closest('[data-edit]'))open(stops[cur]);
  if(e.target.closest('[data-tick]')){const s=stops[cur];put({...s,done:!s.done})}
+ const w=e.target.closest('[data-go]');if(w){const q=+w.dataset.go,i=stops.findIndex(s=>Math.ceil(s.m/3)==q+1);stop();if(i>=0)go(i);else{cur=stops.filter(s=>s.m<=q*3).length-1;card();walk(mx[q*3]+4)}}
  const m=e.target.closest('[data-mv]');if(m)nudge(+m.dataset.mv);
  const a=e.target.closest('[data-add]');if(a)open(null,{kind:'star',m:a.dataset.add});
  const l=e.target.closest('[data-l]');if(l)open(loose.find(s=>s.id==l.dataset.l));});
@@ -256,7 +263,7 @@ const todo=new Map();
 function later(e,ms){clearTimeout(todo.get(e));todo.set(e,setTimeout(()=>keepText(e),ms))}
 async function keepText(e){
  clearTimeout(todo.get(e));todo.delete(e);const f=e.dataset.f,id=e.dataset.id,v=e.value.trim();
- if(f=='page'||f=='name'||f=='focus'){
+ if(f=='page'||/^(name|head|focus|mark)$/.test(f)){
   const k=f=='page'?'page':id,key=f=='page'?'title':f,d={...meta[k]};if((d[key]||(f=='page'?'My 2027':f=='name'?QN[id[1]-1]:''))==v)return;
   d[key]=v;if(f!='page')d.focus??='';meta[k]=d;if(f=='focus')focus[id[1]]=v;draw();
   if(!db){say('Not connected, so this was not saved. Reload and try again.');return}
@@ -270,7 +277,7 @@ addEventListener('pagehide',()=>[...todo.keys()].forEach(keepText));
 // hold redraws while a press is under way, so the button being pressed is not replaced
 addEventListener('pointerdown',()=>down=true,true);
 const up=()=>{down=false;if(pend)setTimeout(()=>{if(!down&&pend){pend=false;render()}},60)};addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
-document.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&/^(page|name|title|when)$/.test(e.target.dataset.f)){e.preventDefault();e.target.blur();return}if($('dlg').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key=='ArrowRight'&&cur<stops.length-1){stop();go(cur+1)}if(e.key=='ArrowLeft'&&cur>=0){stop();go(cur-1)}});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&/^(page|name|head|mark|title|when)$/.test(e.target.dataset.f)){e.preventDefault();e.target.blur();return}if($('dlg').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key=='ArrowRight'&&cur<stops.length-1){stop();go(cur+1)}if(e.key=='ArrowLeft'&&cur>=0){stop();go(cur-1)}});
 addEventListener('resize',draw);
 
 // editing and saving
@@ -289,10 +296,10 @@ let want=null;
 function take(){if(!want)return;const i=stops.findIndex(s=>s.id==want);if(i>=0&&!$('dlg').open){want=null;go(i)}}
 function load(list){
  if(D?.on){late=list;setTimeout(()=>{if(!D&&late==list&&!busy)load(list)},400);return}
- const id=stops[cur]?.id,first=!loaded;loaded=true;
+ const id=stops[cur]?.id,first=!loaded,on=cur>=0&&Math.abs(pos-x(stops[cur]))<2;loaded=true;
  const all=list.map(s=>({...s,m:Math.min(12,Math.max(0,+s.m|0)),order:+s.order||0})).sort((a,b)=>a.m-b.m||a.order-b.order||(a.id<b.id?-1:1));stops=all.filter(s=>s.m);loose=all.filter(s=>!s.m);place();
  if(first){const n=new Date();if(n.getFullYear()==Y){pos=mx[n.getMonth()];stops.forEach((s,i)=>{if(x(s)<=pos)cur=i})}if(keep.id){const i=stops.findIndex(s=>s.id==keep.id);if(i>=0){cur=i;pos=x(stops[i])}}}
- else if(id){const i=stops.findIndex(s=>s.id==id);cur=i<0?Math.min(cur,stops.length-1):i;if(!raf&&!want)pos=cur<0?PAD:x(stops[cur])}
+ else if(id){const i=stops.findIndex(s=>s.id==id);cur=i<0?Math.min(cur,stops.length-1):i;if(!raf&&!want&&(on||cur<0))pos=cur<0?PAD:x(stops[cur])}
  if(!raf)dress(false);render();take()}
 let keep={};
 window.claude?.hot?.snapshot?.(()=>({id:stops[cur]?.id,draft:$('dlg').open?{id:editing,v:val()}:null}));
