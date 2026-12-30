@@ -59,7 +59,7 @@ header button{background:#141218cc}
 #qs .q button{min-height:44px;min-width:44px;padding:0 10px;background:none;color:#b9b3c0;font-size:14px}#qs .q button:hover{background:#ffffff14}#qs .q button.on{background:#ffffff1f;color:#f4f1ee}
 #qs h3{margin:4px 0 2px;font-size:24px;line-height:1.25;max-width:760px}
 #qs .fo{font-size:17px;line-height:1.5;max-width:760px;white-space:pre-wrap}
-#qs .mk{margin:12px 0 0;width:100%;padding:12px 16px;font-size:16px;font-weight:600;background:#ffffff12;border-radius:10px}#qs .mk:hover{background:#ffffff1c}
+#qs .mk{white-space:pre-wrap;line-height:1.5;margin:12px 0 0;width:100%;padding:12px 16px;font-size:16px;font-weight:600;background:#ffffff12;border-radius:10px}#qs .mk:hover{background:#ffffff1c}
 dialog{border:0;border-radius:18px;background:#221f29;color:inherit;padding:22px;width:min(520px,calc(100vw - 24px));max-height:92vh}
 dialog::backdrop{background:#000a}
 dialog h2{margin:0 0 14px;font-size:26px}
@@ -97,7 +97,7 @@ h1 .e{width:min(560px,56vw)}header button{white-space:nowrap}#card .when{display
   <label>More detail on timing<input id="f-when" maxlength="50" placeholder="For example, end of the month"></label>
   <label>Scene<select id="f-kind"></select></label>
   <label>Speech bubble<input id="f-say" maxlength="22"></label></div>
-  <label>Notes<textarea id="f-note" rows="3" maxlength="600"></textarea></label>
+  <label>Notes<textarea id="f-note" rows="3" maxlength="5000"></textarea></label>
   <label class="ck"><input type="checkbox" id="f-done">Done</label>
   <div class="act"><button type="button" id="del">Delete</button><button type="button" id="cancel">Cancel</button><button class="main" id="save">Save</button></div>
 </form></dialog>
@@ -204,7 +204,7 @@ let shown=-1;
 function panel(force){
  const q=qAt(pos);if(q==shown&&!force||typing($('qs'))?.dataset.id=='q'+(q+1))return;shown=q;
  const d=meta['q'+(q+1)]||{},end=MN[q*3+2],f=(k,c,n,ph,l,rows)=>`<textarea class="e ${c}" rows="${rows||1}" data-f="${k}" data-id="q${q+1}" maxlength="${n}" placeholder="${ph}" aria-label="${l}">${esc(k=='name'?qn(q):d[k])}</textarea>`;
- $('qs').innerHTML=`<div class="q">${f('name','',40,QN[q],'Name of this quarter')}<div>${QN.map((n,i)=>`<button data-go="${i}" class="${i==q?'on':''}" aria-label="Go to ${n}">Q${i+1}</button>`).join('')}</div></div><h3>${f('head','',80,'Your focus in one line','Focus headline')}</h3>${f('focus','fo',500,'What this quarter looks like','About this quarter',2)}${f('mark','mk',120,'Where you want to be by the end of '+end,'Where you want to be by the end of '+end)}`;
+ $('qs').innerHTML=`<div class="q">${f('name','',40,QN[q],'Name of this quarter')}<div>${QN.map((n,i)=>`<button data-go="${i}" class="${i==q?'on':''}" aria-label="Go to ${n}">Q${i+1}</button>`).join('')}</div></div><h3>${f('head','',200,'Your focus in one line','Focus headline')}</h3>${f('focus','fo',5000,'What this quarter looks like','About this quarter',2)}${f('mark','mk',5000,'Where you want to be by the end of '+end,'Where you want to be by the end of '+end)}`;
  fit();
 }
 function card(){
@@ -213,7 +213,7 @@ function card(){
  $('count').textContent=n?(cur<0?`${n} stops`:`Stop ${cur+1} of ${n}`):'';
  document.querySelectorAll('[data-i]').forEach(b=>b.classList.toggle('on',b.dataset.i==cur));
  if(typing($('card'))){if(typing($('card')).dataset.id==s?.id)return;typing($('card')).blur()}
- $('card').innerHTML=s?`<div><div class="when"><b>${MN[s.m-1]}${s.done?', done':''}</b><textarea class="e" rows="1" data-f="when" data-id="${esc(s.id)}" maxlength="50" placeholder="Add timing" aria-label="Timing">${esc(s.when)}</textarea></div><h2><textarea class="e" rows="1" data-f="title" data-id="${esc(s.id)}" maxlength="60" aria-label="Name of this stop">${esc(s.title)}</textarea></h2><textarea class="e n" rows="1" data-f="note" data-id="${esc(s.id)}" maxlength="600" placeholder="Add notes" aria-label="Notes">${esc(s.note)}</textarea></div><div><button data-tick>${s.done?'Mark not done':'Mark done'}</button><button data-mv="-1" ${cur==0&&s.m==1?'disabled':''}>Earlier</button><button data-mv="1" ${cur==n-1&&s.m==12?'disabled':''}>Later</button><button data-edit>More</button></div>`
+ $('card').innerHTML=s?`<div><div class="when"><b>${MN[s.m-1]}${s.done?', done':''}</b><textarea class="e" rows="1" data-f="when" data-id="${esc(s.id)}" maxlength="50" placeholder="Add timing" aria-label="Timing">${esc(s.when)}</textarea></div><h2><textarea class="e" rows="1" data-f="title" data-id="${esc(s.id)}" maxlength="60" aria-label="Name of this stop">${esc(s.title)}</textarea></h2><textarea class="e n" rows="1" data-f="note" data-id="${esc(s.id)}" maxlength="5000" placeholder="Add notes" aria-label="Notes">${esc(s.note)}</textarea></div><div><button data-tick>${s.done?'Mark not done':'Mark done'}</button><button data-mv="-1" ${cur==0&&s.m==1?'disabled':''}>Earlier</button><button data-mv="1" ${cur==n-1&&s.m==12?'disabled':''}>Later</button><button data-edit>More</button></div>`
  :!loaded?'<div><h2>Loading your year</h2></div><div></div>':n?`<div><div class="when">Start of the year</div><h2>First stop: ${esc(stops[0].title)}</h2><p>Press Next stop to walk there, Play to go through the whole year, or tap any stop. Drag a stop along the road to move it to another month. Tap any text to change it.</p></div><div></div>`
  :'<div><h2>No stops yet</h2><p>Add the first thing you want to happen in 2027.</p></div><div></div>';
  fit();
@@ -277,7 +277,7 @@ addEventListener('pagehide',()=>[...todo.keys()].forEach(keepText));
 // hold redraws while a press is under way, so the button being pressed is not replaced
 addEventListener('pointerdown',()=>down=true,true);
 const up=()=>{down=false;if(pend)setTimeout(()=>{if(!down&&pend){pend=false;render()}},60)};addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
-document.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&/^(page|name|head|mark|title|when)$/.test(e.target.dataset.f)){e.preventDefault();e.target.blur();return}if($('dlg').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key=='ArrowRight'&&cur<stops.length-1){stop();go(cur+1)}if(e.key=='ArrowLeft'&&cur>=0){stop();go(cur-1)}});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&/^(page|name|head|title|when)$/.test(e.target.dataset.f)){e.preventDefault();e.target.blur();return}if($('dlg').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key=='ArrowRight'&&cur<stops.length-1){stop();go(cur+1)}if(e.key=='ArrowLeft'&&cur>=0){stop();go(cur-1)}});
 addEventListener('resize',draw);
 
 // editing and saving
