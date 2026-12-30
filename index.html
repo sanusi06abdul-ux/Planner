@@ -2487,7 +2487,7 @@ plannerSortable({ handle: '[data-sort="wy-block"]', item: '.block-item', onMove:
 // ── Small API for the Ideals layer and the polish script further down ──
 window.WY = {
   get all() { return allData; }, get data() { return data; }, get qid() { return allData.currentQuarter; },
-  get curWeek() { return curWeek; }, get curView() { return curView; }, WEEKS,
+  get curWeek() { return curWeek; }, get curView() { return curView; }, get curMonth() { return curMonth; }, WEEKS,
   save: () => saveData(),
   show: v => showView(v),
   openWeek: i => { curWeek = Math.max(0, Math.min(i, data.weeks.length - 1)); showView('week'); },
@@ -4463,6 +4463,21 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
 .idl-loose .idl-goal{cursor:default;}
 .idl-hint{font-size:12px;color:#7c796f;margin-top:10px;line-height:1.55;}
 
+/* ── Lower-priority goals (quarter + month) ── */
+.lp-card{padding:16px 18px 14px;}
+.lp-hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;}
+.lp-sub{font-size:11.5px;color:var(--text3);}
+.lp-row{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border:1px solid var(--border);border-left:2px solid var(--border2);border-radius:10px;margin-bottom:6px;background:color-mix(in srgb,var(--surface) 60%,transparent);}
+.lp-row.has-ideal{border-left-color:color-mix(in srgb,var(--ic) 70%,transparent);}
+.lp-row .idl-tick{margin-top:2px;flex-shrink:0;}
+.lp-text{flex:1;min-width:0;background:transparent;border:none;outline:none;resize:none;color:var(--text2,#c9c6bc);font-size:13.5px;font-family:var(--font-body);line-height:1.5;padding:1px 0;overflow:hidden;}
+.lp-row.done .lp-text{color:var(--text3);text-decoration:line-through;}
+.lp-row .ideal-chip{margin-top:1px;flex-shrink:0;}
+.lp-up,.lp-del{background:none;border:none;color:var(--text3);font-size:14px;padding:2px 5px;border-radius:6px;cursor:pointer;flex-shrink:0;line-height:1.2;}
+.lp-up:hover,.lp-del:hover{color:var(--text);background:var(--surface2);}
+.lp-empty{font-size:12.5px;color:var(--text3);padding:4px 2px 2px;}
+@media (max-width:760px){.lp-row{flex-wrap:wrap;}.lp-text{flex:1 1 calc(100% - 90px);}.lp-row .ideal-chip{margin-left:32px;}}
+
 /* ── Ideals web ── */
 .idl-web{position:relative;height:480px;margin:6px 0 22px;border:1px solid var(--border);border-radius:16px;background:radial-gradient(ellipse at 50% 46%,#151513 0%,#0c0c0b 72%);overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;}
 .idl-web.drag{cursor:grabbing;}
@@ -4690,6 +4705,57 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
   const watch = (id, fn) => { const el = $(id); if (el) new MutationObserver(() => { fn(); if (id === 'weeklyGoalsList' || id === 'dailyGrid') strip(); }).observe(el, { childList: true }); };
   watch('goalList', decorQ); watch('weeklyGoalsList', decorW); watch('monthGoalsList', decorM); watch('dailyGrid', decorB);
 
+  // ── lower-priority goals: their own card under the quarter's and the month's goals ──
+  // stored as q.goalsLow and q.months[m].goalsLow; they don't count towards any score
+  function lowArr(kind, make){
+    const q = W.data; if (!q) return [];
+    if (kind === 'q') return make ? (q.goalsLow = q.goalsLow || []) : (q.goalsLow || []);
+    const m = q.months && q.months[W.curMonth]; if (!m) return [];
+    return make ? (m.goalsLow = m.goalsLow || []) : (m.goalsLow || []);
+  }
+  function renderLow(kind){
+    const anchor = $(kind === 'q' ? 'goalList' : 'monthGoalsList'); if (!anchor) return;
+    const card = anchor.closest('.card'); if (!card) return;
+    const hid = kind === 'q' ? 'wyLowQ' : 'wyLowM';
+    let host = $(hid);
+    if (!host) { host = document.createElement('div'); host.className = 'card lp-card'; host.id = hid; card.after(host); }
+    const arr = lowArr(kind), mi = W.curMonth;
+    host.innerHTML = `<div class="lp-hd"><div class="card-title">Lower priority</div><span class="lp-sub">Worth doing if there's room. Not counted in the score.</span></div>
+      ${arr.length ? arr.map((g, i) => `<div class="lp-row${g.done ? ' done' : ''}" data-lk="${kind}" data-li="${i}">
+        <button type="button" class="idl-tick${g.done ? ' on' : ''}" data-lptick aria-label="Mark done">✓</button>
+        <textarea class="lp-text" rows="1" placeholder="${kind === 'q' ? 'A lower-priority goal for this quarter…' : 'A lower-priority goal for this month…'}" aria-label="Lower-priority goal">${esc(g.text)}</textarea>
+        ${chip(effOf(g), `data-ik="l${kind}" data-i="${i}" data-mi="${mi}"`)}
+        <button type="button" class="lp-up" data-lpup title="Move up to main goals" aria-label="Move up to main goals">↑</button>
+        <button type="button" class="lp-del" data-lpdel title="Delete" aria-label="Delete">×</button></div>`).join('')
+      : `<div class="lp-empty">Nothing here yet.</div>`}
+      <button type="button" class="add-btn" data-lpadd="${kind}">+ Add lower-priority goal</button>`;
+    host.querySelectorAll('.lp-text').forEach(fit);
+    host.querySelectorAll('.lp-row').forEach((row, i) => paint(row, effOf(arr[i]).id));
+  }
+  [['goalList', 'q'], ['monthGoalsList', 'm']].forEach(([id, k]) => { const el = $(id); if (el) new MutationObserver(() => renderLow(k)).observe(el, { childList: true }); });
+  document.addEventListener('input', e => {
+    const ta = e.target.closest && e.target.closest('.lp-text'); if (!ta) return;
+    const row = ta.closest('.lp-row'), g = lowArr(row.dataset.lk)[+row.dataset.li]; if (!g) return;
+    g.text = ta.value; fit(ta); W.save();
+  });
+  document.addEventListener('click', e => {
+    const add = e.target.closest('[data-lpadd]');
+    if (add) { const k = add.dataset.lpadd; lowArr(k, true).push({ text: '', done: false }); W.save(); renderLow(k);
+      const tas = $(k === 'q' ? 'wyLowQ' : 'wyLowM').querySelectorAll('.lp-text'); tas[tas.length - 1]?.focus(); return; }
+    const row = e.target.closest('.lp-row'); if (!row) return;
+    const k = row.dataset.lk, i = +row.dataset.li, arr = lowArr(k), g = arr[i]; if (!g) return;
+    if (e.target.closest('[data-lptick]')) { g.done = !g.done; W.save(); renderLow(k);
+      if (g.done) { const t = $(k === 'q' ? 'wyLowQ' : 'wyLowM').querySelectorAll('[data-lptick]')[i]; if (t) celebrate(t); } return; }
+    if (e.target.closest('[data-lpdel]')) { arr.splice(i, 1); W.save(); renderLow(k); return; }
+    if (e.target.closest('[data-lpup]')) {
+      arr.splice(i, 1);
+      const o = { text: g.text || '' }; if (g.ideal) o.ideal = g.ideal; if (g.also) o.also = g.also;
+      if (k === 'q') W.data.goals.push(o);
+      else { o.id = 'mg_' + Date.now(); o.done = !!g.done; W.data.months[W.curMonth].goals.push(o); }
+      W.save(); W.show(W.curView); return;
+    }
+  });
+
   // ── the picker ──
   let pick = null;
   function closePicker(){ if (pick && pick.hold) return; if (pick) { pick.el.remove(); pick = null; } }
@@ -4716,6 +4782,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     if (ctx.ik === 'y') return ygoals(ctx.y)[ctx.i] || null;
     const q = W.data;
     if (ctx.ik === 'q') return (q.goals || [])[ctx.i] || null;
+    if (ctx.ik === 'lq') return (q.goalsLow || [])[ctx.i] || null;
+    if (ctx.ik === 'lm') return ((q.months[ctx.mi] || {}).goalsLow || [])[ctx.i] || null;
     if (ctx.ik === 'm') return (q.months[ctx.mi] && q.months[ctx.mi].goals[ctx.gi]) || null;
     if (ctx.ik === 'w') return (q.weeks[ctx.w] && q.weeks[ctx.w].goals[ctx.g]) || null;
     return ((q.weeks[ctx.w] || {}).days || {})[ctx.day]?.[ctx.bi] || null;
