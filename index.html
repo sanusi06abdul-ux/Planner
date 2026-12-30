@@ -1886,23 +1886,35 @@ function renderOverview() {
   renderGoalTracker();
 }
 
+// Lower-priority goals live in q.goalsLow and q.months[m].goalsLow. A weekly goal points at one by id
+// (linkedLow / linkedMonthLow), so reordering or deleting other goals never changes what it is linked to.
+window.plannerLow = {
+  id: g => g.id || (g.id = 'lp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+  month: wi => Math.min(2, Math.floor(wi / 4)),
+  q: (q, wg) => (wg.linkedLow && (q.goalsLow || []).find(g => g.id === wg.linkedLow)) || null,
+  m: (q, wi, wg) => (wg.linkedMonthLow && (((q.months || [])[window.plannerLow.month(wi)] || {}).goalsLow || []).find(g => g.id === wg.linkedMonthLow)) || null,
+  progress: (q, g, key) => { let n = 0, d = 0; if (g.id) q.weeks.forEach(w => (w.goals || []).forEach(x => { if (x[key || 'linkedLow'] === g.id) { n++; if (x.done) d++; } })); return { n, d }; }
+};
+
 function renderGoalTracker() {
   const el = document.getElementById('qGoalTracker');
   if (!el) return;
   el.innerHTML = '';
-  if (!data.goals || !data.goals.length) return;
+  const lowG = (data.goalsLow || []).filter(g => (g.text || '').trim());
+  if ((!data.goals || !data.goals.length) && !lowG.length) return;
 
   const header = document.createElement('div');
   header.style.cssText = 'font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1.2px;margin:20px 0 10px;';
   header.textContent = '🎯 Quarterly Goal Progress';
   el.appendChild(header);
 
-  data.goals.forEach((qg, qi) => {
+  [...(data.goals || []), ...lowG].forEach((qg, qi) => {
     if (!qg.text) return;
+    const low = lowG.includes(qg);
     let total = 0, done = 0;
     for (let w = 0; w < data.weeks.length; w++) {
       (data.weeks[w].goals || []).forEach(wg => {
-        if (wg.linkedGoal === qi) { total++; if (wg.done) done++; }
+        if (low ? (qg.id && wg.linkedLow === qg.id) : wg.linkedGoal === qi) { total++; if (wg.done) done++; }
       });
     }
     const pct = total > 0 ? Math.round(done / total * 100) : 0;
@@ -1911,7 +1923,7 @@ function renderGoalTracker() {
     row.className = 'q-goal-track-row';
     row.innerHTML = `
       <div class="q-goal-track-top">
-        <div class="q-goal-track-name">${esc(qg.text)}</div>
+        <div class="q-goal-track-name"${low ? ' style="color:var(--text2,#c9c6bc);font-weight:400"' : ''}>${esc(qg.text)}${low ? ' <span class="lp-tag">Lower priority</span>' : ''}</div>
         <div class="q-goal-track-pct" style="color:${barCol}">${total > 0 ? pct+'%' : '—'}</div>
       </div>
       <div class="q-goal-track-bar-wrap">
@@ -1995,9 +2007,12 @@ function renderWGoals(idx) {
   while (data.months.length < 3) data.months.push({focus:'',goals:[]});
   const monthGoals = (data.months[monthIdx] && data.months[monthIdx].goals) ? data.months[monthIdx].goals : [];
 
+  const qLow = data.goalsLow || [], mLow = (data.months[monthIdx] && data.months[monthIdx].goalsLow) || [];
+
   goals.forEach((g,i)=>{
-    const qGoal = g.linkedGoal !== undefined && data.goals[g.linkedGoal] ? data.goals[g.linkedGoal] : null;
-    const mGoal = g.linkedMonthGoal !== undefined && monthGoals[g.linkedMonthGoal] ? monthGoals[g.linkedMonthGoal] : null;
+    const qLowG = window.plannerLow.q(data, g), mLowG = window.plannerLow.m(data, idx, g);
+    const qGoal = g.linkedGoal !== undefined && data.goals[g.linkedGoal] ? data.goals[g.linkedGoal] : qLowG;
+    const mGoal = g.linkedMonthGoal !== undefined && monthGoals[g.linkedMonthGoal] ? monthGoals[g.linkedMonthGoal] : mLowG;
     const qLabel = qGoal ? (qGoal.text.slice(0,20)+(qGoal.text.length>20?'…':'')) : 'Q goal';
     const mLabel = mGoal ? (mGoal.text.slice(0,20)+(mGoal.text.length>20?'…':'')) : 'M goal';
     const isPickerOpen = openGoalLinkPicker && openGoalLinkPicker.w===idx && openGoalLinkPicker.g===i;
@@ -2010,13 +2025,15 @@ function renderWGoals(idx) {
     if (isPickerOpen) {
       const qOpts = data.goals.map((qg,qi)=>`<button class="goal-link-option ${g.linkedGoal===qi?'selected':''}" data-w="${idx}" data-g="${i}" data-link="${qi}" data-lt="q">${esc(qg.text||'Goal '+(qi+1))}</button>`).join('');
       const mOpts = monthGoals.map((mg,mi)=>`<button class="goal-link-option ${g.linkedMonthGoal===mi?'selected-m':''}" data-w="${idx}" data-g="${i}" data-link="${mi}" data-lt="m">${esc(mg.text||'M Goal '+(mi+1))}</button>`).join('');
+      const lowOpts = (arr, cur, lt, sel) => { const has = arr.map((lg, li) => ({ lg, li })).filter(x => (x.lg.text || '').trim()); return has.length ? `<div class="goal-link-sub">Lower priority</div>` + has.map(x => `<button class="goal-link-option ${cur === x.lg ? sel : ''}" data-w="${idx}" data-g="${i}" data-link="${x.li}" data-lt="${lt}">${esc(x.lg.text)}</button>`).join('') : ''; };
+      const qLowOpts = lowOpts(qLow, qLowG, 'lq', 'selected'), mLowOpts = lowOpts(mLow, mLowG, 'lm', 'selected-m');
       pickerHtml = `<div class="goal-link-picker">
         <div class="goal-link-header">Quarterly goal</div>
-        <button class="goal-link-option ${g.linkedGoal===undefined?'selected':''}" data-w="${idx}" data-g="${i}" data-link="-1" data-lt="q">No link</button>
-        ${qOpts||'<div style="padding:8px 14px;font-size:12px;color:var(--text3);">Add goals in Vision &amp; Goals first</div>'}
+        <button class="goal-link-option ${g.linkedGoal===undefined&&!qLowG?'selected':''}" data-w="${idx}" data-g="${i}" data-link="-1" data-lt="q">No link</button>
+        ${qOpts||(qLowOpts?'':'<div style="padding:8px 14px;font-size:12px;color:var(--text3);">Add goals in Vision &amp; Goals first</div>')}${qLowOpts}
         <div class="goal-link-header" style="top:auto;">Monthly goal <span style="font-weight:400;opacity:0.6;">(Month ${monthIdx+1})</span></div>
-        <button class="goal-link-option ${g.linkedMonthGoal===undefined?'selected-m':''}" data-w="${idx}" data-g="${i}" data-link="-1" data-lt="m">No link</button>
-        ${mOpts||'<div style="padding:8px 14px;font-size:12px;color:var(--text3);">Add monthly goals first</div>'}
+        <button class="goal-link-option ${g.linkedMonthGoal===undefined&&!mLowG?'selected-m':''}" data-w="${idx}" data-g="${i}" data-link="-1" data-lt="m">No link</button>
+        ${mOpts||(mLowOpts?'':'<div style="padding:8px 14px;font-size:12px;color:var(--text3);">Add monthly goals first</div>')}${mLowOpts}
       </div>`;
     }
 
@@ -2069,8 +2086,10 @@ document.getElementById('weeklyGoalsList').addEventListener('click',e=>{
   const linkOpt=e.target.closest('[data-link][data-lt]');
   if(linkOpt){
     const w=+linkOpt.dataset.w,g=+linkOpt.dataset.g,link=+linkOpt.dataset.link,lt=linkOpt.dataset.lt;
-    if(lt==='q'){if(link===-1)delete data.weeks[w].goals[g].linkedGoal;else data.weeks[w].goals[g].linkedGoal=link;}
-    else{if(link===-1)delete data.weeks[w].goals[g].linkedMonthGoal;else data.weeks[w].goals[g].linkedMonthGoal=link;}
+    const wg=data.weeks[w].goals[g], P=window.plannerLow;
+    // one quarterly and one monthly link each: picking a main goal clears a lower-priority one, and the other way round
+    if(lt==='q'||lt==='lq'){delete wg.linkedGoal;delete wg.linkedLow;if(link!==-1){if(lt==='q')wg.linkedGoal=link;else wg.linkedLow=P.id(data.goalsLow[link]);}}
+    else{delete wg.linkedMonthGoal;delete wg.linkedMonthLow;if(link!==-1){if(lt==='m')wg.linkedMonthGoal=link;else wg.linkedMonthLow=P.id(data.months[P.month(w)].goalsLow[link]);}}
     openGoalLinkPicker=null;
     saveData(); renderWGoals(w); renderGoalTracker(); return;
   }
@@ -2566,7 +2585,7 @@ window.addEventListener('storage', e => { if (e.key === SK) setTimeout(() => win
   // ── 12WY goals (read-only) ──
   function wyInfo(){
     const all = load(WY, null);
-    if (!all || !all.quarters) return { goals: [], qid: null, end: null };
+    if (!all || !all.quarters) return { goals: [], low: [], qid: null, end: null };
     const t = today();
     let qid = null;
     Object.keys(all.quarters).forEach(q => {
@@ -2577,8 +2596,9 @@ window.addEventListener('storage', e => { if (e.key === SK) setTimeout(() => win
     if (!qid) qid = all.currentQuarter || 'Q4';
     const q = all.quarters[qid] || {};
     const goals = (q.goals || []).map((g, i) => ({ i, text: (g.text || '').trim() })).filter(g => g.text);
+    const low = (q.goalsLow || []).map((g, i) => ({ i: 'L' + i, text: (g.text || '').trim() })).filter(g => g.text);
     const end = q.startDate ? iso(addDays(parse(q.startDate), 83)) : null;
-    return { goals, qid, end };
+    return { goals, low, qid, end };
   }
 
   // ── toast ──
@@ -3115,9 +3135,9 @@ function doGet(e) {
 
   function fillSelects(){
     $('cdfCat').innerHTML = store.cats.map(c => `<option>${esc(c)}</option>`).join('') + '<option value="__new">+ New category…</option>';
-    const w = wyInfo();
+    const w = wyInfo(), goalOpt = g => `<option value="${g.i}">${esc(g.text.length > 50 ? g.text.slice(0,50) + '…' : g.text)}</option>`;
     $('cdfGoal').innerHTML = '<option value="">— None —</option>' +
-      (w.goals.length ? w.goals.map(g => `<option value="${g.i}">${esc(g.text.length > 50 ? g.text.slice(0,50) + '…' : g.text)}</option>`).join('')
+      (w.goals.length || w.low.length ? w.goals.map(goalOpt).join('') + (w.low.length ? `<optgroup label="Lower priority">${w.low.map(goalOpt).join('')}</optgroup>` : '')
                       : '<option value="" disabled>No goals set for ' + (w.qid || 'this quarter') + '</option>');
   }
   $('cdfCat').onchange = function(){
@@ -3135,7 +3155,8 @@ function doGet(e) {
     $('cdfDue').value = it ? it.due : ((preset && preset.due) || iso(addDays(today(), 7)));
     $('cdfStart').value = it ? (it.start || '') : '';
     $('cdfCat').value = it && store.cats.includes(it.cat) ? it.cat : (catFilter !== 'All' ? catFilter : store.cats[0]);
-    $('cdfGoal').value = it && it.goal ? String(it.goal.i) : '';
+    const lowNow = it && it.goal && it.goal.low ? wyInfo().low.find(g => g.text === it.goal.text) : null;
+    $('cdfGoal').value = lowNow ? lowNow.i : it && it.goal ? String(it.goal.i) : '';
     $('cdfNotes').value = it ? (it.notes || '') : '';
     $('cdfErr').textContent = '';
     $('cdfSave').textContent = it ? 'Save changes' : 'Save deadline';
@@ -3150,7 +3171,8 @@ function doGet(e) {
     if (!due) { $('cdfErr').textContent = 'Pick a due date.'; return; }
     if (start && start > due) { $('cdfErr').textContent = 'Start date needs to be before the due date.'; return; }
     const w = wyInfo(), gi = $('cdfGoal').value;
-    const goal = gi !== '' ? { q: w.qid, i: Number(gi), text: (w.goals.find(g => g.i === Number(gi)) || {}).text || '' } : null;
+    const goal = gi[0] === 'L' ? { q: w.qid, i: -1, low: true, text: (w.low.find(g => g.i === gi) || {}).text || '' }
+      : gi !== '' ? { q: w.qid, i: Number(gi), text: (w.goals.find(g => g.i === Number(gi)) || {}).text || '' } : null;
     const cat = $('cdfCat').value === '__new' ? store.cats[0] : $('cdfCat').value;
     const notes = $('cdfNotes').value.trim();
     if (editingId) {
@@ -4514,6 +4536,12 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
 .lp-row .ideal-chip{margin-top:1px;flex-shrink:0;}
 .lp-up,.lp-del{background:none;border:none;color:var(--text3);font-size:14px;padding:2px 5px;border-radius:6px;cursor:pointer;flex-shrink:0;line-height:1.2;}
 .lp-up:hover,.lp-del:hover{color:var(--text);background:var(--surface2);}
+.lp-tag{font-size:11px;font-weight:400;color:var(--text3);white-space:nowrap;}
+.lp-n{font-size:12px;color:var(--text3);margin-top:3px;flex-shrink:0;}
+.idl-goal.low .t,.ov-ideal li.low{color:var(--text2,#c9c6bc);}
+.ov-ideal li.low{display:flex;align-items:baseline;}.ov-ideal li.low .lt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;}.ov-ideal li.low .lp-tag{margin-left:8px;}
+.ov-ideal li.low.done{text-decoration:line-through;opacity:.7;}
+.goal-link-sub{padding:7px 14px 3px;font-size:11.5px;color:var(--text3);}
 .lp-empty{font-size:12.5px;color:var(--text3);padding:4px 2px 2px;}
 @media (max-width:760px){.lp-row{flex-wrap:wrap;}.lp-text{flex:1 1 calc(100% - 90px);}.lp-row .ideal-chip{margin-left:32px;}}
 
@@ -4699,9 +4727,9 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
   function wgIdeal(q, wi, g){
     let a = ids(g); if (a.length) return { id: a[0], ids: a };
     const qg = typeof g.linkedGoal === 'number' ? (q.goals || [])[g.linkedGoal] : null;
-    a = ids(qg); if (a.length) return { id: a[0], ids: a, from: 'quarterly goal' };
+    a = ids(qg || plannerLow.q(q, g)); if (a.length) return { id: a[0], ids: a, from: 'quarterly goal' };
     const mi = Math.min(2, Math.floor(wi / 4)), mg = typeof g.linkedMonthGoal === 'number' && q.months && q.months[mi] ? q.months[mi].goals[g.linkedMonthGoal] : null;
-    a = ids(mg); if (a.length) return { id: a[0], ids: a, from: 'monthly goal' };
+    a = ids(mg || plannerLow.m(q, wi, g)); if (a.length) return { id: a[0], ids: a, from: 'monthly goal' };
     return { id: null, ids: [] };
   }
 
@@ -4783,6 +4811,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
       ${arr.length ? arr.map((g, i) => `<div class="lp-row${g.done ? ' done' : ''}" data-lk="${kind}" data-li="${i}">
         <button type="button" class="idl-tick${g.done ? ' on' : ''}" data-lptick aria-label="Mark done">✓</button>
         <textarea class="lp-text" rows="1" placeholder="${kind === 'q' ? 'A lower-priority goal for this quarter…' : 'A lower-priority goal for this month…'}" aria-label="Lower-priority goal">${esc(g.text)}</textarea>
+        ${(() => { const p = plannerLow.progress(W.data, g, kind === 'q' ? 'linkedLow' : 'linkedMonthLow'); return p.n ? `<span class="lp-n" title="Linked weekly goals done">${p.d}/${p.n}</span>` : ''; })()}
         ${chip(effOf(g), `data-ik="l${kind}" data-i="${i}" data-mi="${mi}"`)}
         <button type="button" class="lp-up" data-lpup title="Move up to main goals" aria-label="Move up to main goals">↑</button>
         <button type="button" class="lp-del" data-lpdel title="Delete" aria-label="Delete">×</button></div>`).join('')
@@ -4822,10 +4851,13 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     const k = row.dataset.lk, i = +row.dataset.li, arr = lowArr(k), g = arr[i]; if (!g) return;
     if (e.target.closest('[data-lptick]')) { g.done = !g.done; W.save(); renderLow(k);
       if (g.done) { const t = $(k === 'q' ? 'wyLowQ' : 'wyLowM').querySelectorAll('[data-lptick]')[i]; if (t) celebrate(t); } return; }
-    if (e.target.closest('[data-lpdel]')) { arr.splice(i, 1); W.save(); renderLow(k); return; }
+    // weekly goals linked to this one: drop the link, or point it at the goal's new place in the main list
+    const relink = to => { if (!g.id) return; W.data.weeks.forEach(w => (w.goals || []).forEach(x => { const [a, b] = k === 'q' ? ['linkedLow', 'linkedGoal'] : ['linkedMonthLow', 'linkedMonthGoal']; if (x[a] === g.id) { delete x[a]; if (to >= 0) x[b] = to; } })); };
+    if (e.target.closest('[data-lpdel]')) { relink(-1); arr.splice(i, 1); W.save(); renderLow(k); return; }
     if (e.target.closest('[data-lpup]')) {
       arr.splice(i, 1);
       const o = { text: g.text || '' }; if (g.ideal) o.ideal = g.ideal; if (g.also) o.also = g.also;
+      relink(k === 'q' ? W.data.goals.length : W.data.months[W.curMonth].goals.length);
       if (k === 'q') W.data.goals.push(o);
       else { o.id = 'mg_' + Date.now(); o.done = !!g.done; W.data.months[W.curMonth].goals.push(o); }
       W.save(); W.show(W.curView); return;
@@ -4999,8 +5031,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
       return;
     }
     el.innerHTML = `<div class="ov-ideals-h"><div>${y} ideals → this quarter</div><button type="button" data-goideal="">Edit ideals</button></div><div class="ov-ideals">` +
-      ideals.map(i => { const gs = (q.goals || []).filter(g => serves(g, i.id) && (g.text || '').trim());
-        return `<div class="ov-ideal" style="--ic:${i.c}" data-goideal="${i.id}"><h4>${esc(i.text || 'Untitled ideal')}</h4><ul>${gs.length ? gs.map(g => `<li>${esc(g.text)}</li>`).join('') : `<li class="none">No quarterly goal yet</li>`}</ul></div>`; }).join('') + '</div>';
+      ideals.map(i => { const own = a => (a || []).filter(g => serves(g, i.id) && (g.text || '').trim()), gs = own(q.goals), ls = own(q.goalsLow);
+        return `<div class="ov-ideal" style="--ic:${i.c}" data-goideal="${i.id}"><h4>${esc(i.text || 'Untitled ideal')}</h4><ul>${gs.length || ls.length ? gs.map(g => `<li>${esc(g.text)}</li>`).join('') + ls.map(g => `<li class="low${g.done ? ' done' : ''}"><span class="lt">${esc(g.text)}</span><span class="lp-tag">Lower priority</span></li>`).join('') : `<li class="none">No quarterly goal yet</li>`}</ul></div>`; }).join('') + '</div>';
   }
 
   // ── the Ideals page ──
@@ -5025,6 +5057,9 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     const body = ideals.map(i => {
       const qg = q ? (q.goals || []).map((g, gi) => ({ g, gi })).filter(x => serves(x.g, i.id)) : [];
       const mg = q ? (q.months || []).flatMap((m, mi) => (m.goals || []).map((g, gi) => ({ g, mi, gi })).filter(x => serves(x.g, i.id))) : [];
+      const has = x => serves(x.g, i.id) && (x.g.text || '').trim();
+      const ql = q ? (q.goalsLow || []).map((g, gi) => ({ g, gi })).filter(has) : [];
+      const ml = q ? (q.months || []).flatMap((m, mi) => (m.goalsLow || []).map((g, gi) => ({ g, mi, gi })).filter(has)) : [];
       const wg = q && q.weeks[live] ? (q.weeks[live].goals || []).map((g, gi) => ({ g, gi })).filter(x => wgIdeal(q, live, x.g).ids.includes(i.id)) : [];
       const c = q ? (weekCounts(q, live)[i.id] || { n: 0, d: 0 }) : { n: 0, d: 0 };
       return `<div class="idl-card" id="idl-${i.id}" style="--ic:${i.c}" data-id="${i.id}">
@@ -5035,16 +5070,17 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
         ${(() => { const yg = ygoals(y).map((g, gi) => ({ g, gi })).filter(x => serves(x.g, i.id));
           return `<div class="idl-sec"><h5>${y} goals</h5>${yg.length ? yg.map(x => `<div class="idl-goal" data-open="yeargoals"><button type="button" class="idl-tick${x.g.done ? ' on' : ''}" data-ytick="${y}:${x.gi}" aria-label="Mark done">✓</button><span class="t${x.g.done ? ' done' : ''}">${esc(x.g.text || 'Untitled goal')}</span></div>`).join('')
             : `<div class="idl-empty">No ${y} goal for this ideal yet.</div>`}</div>`; })()}
-        ${q ? `<div class="idl-score"><span><b>${qg.length}</b>${qg.length === 1 ? 'quarterly goal' : 'quarterly goals'}</span><span><b>${mg.length}</b>monthly</span><span><b>${c.d}/${c.n}</b>done this week</span></div>
-        <div class="idl-sec"><h5>${W.qLabel(qid)} goals</h5>${qg.length ? qg.map(x => { const p = goalProgress(q, x.gi), pct = p.n ? Math.round(100 * p.d / p.n) : 0;
-            return `<div class="idl-goal" data-open="vision" data-q="${qid}"><span class="t">${esc(x.g.text || 'Untitled goal')}</span>${p.n ? `<span class="m">${p.d}/${p.n}</span><div class="idl-bar"><div style="width:${pct}%"></div></div>` : `<span class="m">no weekly goals linked</span>`}</div>`; }).join('')
+        ${q ? `<div class="idl-score"><span><b>${qg.length + ql.length}</b>${qg.length + ql.length === 1 ? 'quarterly goal' : 'quarterly goals'}</span><span><b>${mg.length + ml.length}</b>monthly</span><span><b>${c.d}/${c.n}</b>done this week</span></div>
+        <div class="idl-sec"><h5>${W.qLabel(qid)} goals</h5>${qg.length || ql.length ? qg.map(x => { const p = goalProgress(q, x.gi), pct = p.n ? Math.round(100 * p.d / p.n) : 0;
+            return `<div class="idl-goal" data-open="vision" data-q="${qid}"><span class="t">${esc(x.g.text || 'Untitled goal')}</span>${p.n ? `<span class="m">${p.d}/${p.n}</span><div class="idl-bar"><div style="width:${pct}%"></div></div>` : `<span class="m">no weekly goals linked</span>`}</div>`; }).join('') + ql.map(x => { const p = plannerLow.progress(q, x.g);
+            return `<div class="idl-goal low" data-open="vision" data-q="${qid}"><button type="button" class="idl-tick${x.g.done ? ' on' : ''}" data-ltick="${x.gi}" data-q="${qid}" aria-label="Mark done">✓</button><span class="t${x.g.done ? ' done' : ''}">${esc(x.g.text)}</span><span class="m">${p.n ? `${p.d}/${p.n} · ` : ''}Lower priority</span></div>`; }).join('')
           : `<div class="idl-empty">No quarterly goal serves this yet.</div>`}</div>
-        ${mg.length ? `<div class="idl-sec"><h5>Monthly goals</h5>${mg.map(x => `<div class="idl-goal" data-open="monthly" data-q="${qid}"><span class="idl-tick${x.g.done ? ' on' : ''}" aria-hidden="true">✓</span><span class="t${x.g.done ? ' done' : ''}">${esc(x.g.text || 'Untitled')}</span><span class="m">Month ${x.mi + 1}</span></div>`).join('')}</div>` : ''}
+        ${mg.length || ml.length ? `<div class="idl-sec"><h5>Monthly goals</h5>${mg.map(x => `<div class="idl-goal" data-open="monthly" data-q="${qid}"><span class="idl-tick${x.g.done ? ' on' : ''}" aria-hidden="true">✓</span><span class="t${x.g.done ? ' done' : ''}">${esc(x.g.text || 'Untitled')}</span><span class="m">Month ${x.mi + 1}</span></div>`).join('')}${ml.map(x => `<div class="idl-goal low" data-open="monthly" data-q="${qid}"><span class="idl-tick${x.g.done ? ' on' : ''}" aria-hidden="true">✓</span><span class="t${x.g.done ? ' done' : ''}">${esc(x.g.text)}</span><span class="m">Month ${x.mi + 1} · Lower priority</span></div>`).join('')}</div>` : ''}
         <div class="idl-sec"><h5>Week ${live + 1}${q === W.data && W.liveWeekIdx() === live ? ' · this week' : ''}</h5>${wg.length ? wg.map(x => `<div class="idl-goal" data-open="week" data-q="${qid}" data-w="${live}"><button type="button" class="idl-tick${x.g.done ? ' on' : ''}" data-tick="${live}:${x.gi}" data-q="${qid}" aria-label="Mark done">✓</button><span class="t${x.g.done ? ' done' : ''}">${esc(x.g.text || 'Untitled')}</span></div>`).join('')
           : `<div class="idl-empty">Nothing this week serves it yet.</div>`}</div>
         <div class="idl-actions"><button type="button" class="idl-btn" data-addq="${i.id}" data-q="${qid}">+ Quarterly goal</button><button type="button" class="idl-btn" data-addw="${i.id}" data-q="${qid}" data-w="${live}">+ Goal for week ${live + 1}</button></div>` : ''}
       </div>`; }).join('');
-    const loose = q && ideals.length ? (q.goals || []).map((g, gi) => ({ g, gi })).filter(x => (x.g.text || '').trim() && !ids(x.g).length) : [];
+    const loose = q && ideals.length ? [...(q.goals || []).map((g, gi) => ({ g, gi })), ...(q.goalsLow || []).map((g, gi) => ({ g, gi, low: true }))].filter(x => (x.g.text || '').trim() && !ids(x.g).length) : [];
     host.innerHTML = `<div class="idl-wrap">
       <div class="idl-head"><div class="idl-title">Your <em>${y}</em> ideals</div>
         <div class="idl-years">${years.map(v => `<button type="button" data-year="${v}" class="${v === y ? 'on' : ''}">${v}</button>`).join('')}</div></div>
@@ -5055,7 +5091,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
       <button type="button" class="idl-add" data-addideal="1">+ Add an ideal${ideals.length ? '' : ` for ${y}`}</button>
       ${!ideals.length && prevIdeals.length ? `<div class="idl-actions" style="justify-content:center"><button type="button" class="idl-btn" data-copyprev="1">Start from my ${y - 1} ideals</button></div>` : ''}
       ${!ideals.length ? `<p class="idl-hint" style="text-align:center">3–5 ideals work best. Then link goals to them with the small <b>Ideal</b> tag on each goal.</p>` : ''}
-      ${loose.length && qid === W.qid ? `<div class="idl-loose"><h4>${W.qLabel(qid)} goals not tied to an ideal</h4>${loose.map(x => `<div class="idl-goal"><span class="t">${esc(x.g.text)}</span>${chip({ id: null }, `data-ik="q" data-i="${x.gi}"`)}</div>`).join('')}</div>` : ''}
+      ${loose.length && qid === W.qid ? `<div class="idl-loose"><h4>${W.qLabel(qid)} goals not tied to an ideal</h4>${loose.map(x => `<div class="idl-goal"><span class="t">${esc(x.g.text)}</span>${x.low ? '<span class="m">Lower priority</span>' : ''}${chip({ id: null }, `data-ik="${x.low ? 'lq' : 'q'}" data-i="${x.gi}"`)}</div>`).join('')}</div>` : ''}
     </div>`;
     host.querySelectorAll('.idl-note').forEach(fit);
     mountWeb(host, y, qid, live);
@@ -5072,7 +5108,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     const q = qid ? W.all.quarters[qid] : null, real = list(y), inYear = new Set(real.map(i => i.id));
     const tied = a => a.filter(id => inYear.has(id)), txt = x => (x.g.text || '').trim();
     const YG = ygoals(y).map((g, gi) => ({ g, gi, t: tied(ids(g)) })).filter(txt);
-    const QG = q ? (q.goals || []).map((g, gi) => ({ g, gi, t: tied(ids(g)) })).filter(txt) : [];
+    const QG = q ? [...(q.goals || []).map((g, gi) => ({ g, gi, t: tied(ids(g)) })), ...(q.goalsLow || []).map((g, gi) => ({ g, gi, low: true, t: tied(ids(g)) }))].filter(txt) : [];
     const wk = q && q.weeks[live];
     const WG = wk ? (wk.goals || []).map((g, gi) => ({ g, gi, t: tied(wgIdeal(q, live, g).ids) })).filter(txt) : [];
     const mine = (L, id) => L.filter(x => (x.t[0] || '') === id);
@@ -5085,7 +5121,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
       if (!i && !ys.length && !qs.length && !ws.length) return null;
       const n = [qs.length && `${qs.length} this quarter`, ws.length && `${ws.length} this week`].filter(Boolean).join(', ');
       const more = n ? `<button type="button" class="wb-more${ys.length ? '' : ' wb-g'}" data-webmore="${esc(id)}" aria-expanded="${open}">${open ? 'Show less' : n}</button>` : '';
-      const deep = open ? (qs.length ? `<h5>${W.qLabel(qid)}</h5>` + qs.map(x => { const p = goalProgress(q, x.gi); return btn('q', x, p.n > 0 && p.d === p.n, p.n ? `<small>${p.d} of ${p.n}</small>` : ''); }).join('') : '')
+      const deep = open ? (qs.length ? `<h5>${W.qLabel(qid)}</h5>` + qs.map(x => { const p = x.low ? plannerLow.progress(q, x.g) : goalProgress(q, x.gi), s = [p.n && `${p.d} of ${p.n}`, x.low && 'lower priority'].filter(Boolean).join(', '); return btn('q', x, x.low ? !!x.g.done : p.n > 0 && p.d === p.n, s ? `<small>${s}</small>` : ''); }).join('') : '')
         + (ws.length ? `<h5>Week ${live + 1}</h5>` + ws.map(x => btn('w', x, !!x.g.done)).join('') : '') : '';
       const goals = ys.map(x => btn('y', x, !!x.g.done)).join('') + more + deep;
       return { size: Math.max(2, ys.length + (n ? 1 : 0) + (open ? qs.length + ws.length + 2 : 0)),
@@ -5195,6 +5231,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
       q.weeks.forEach(w => { (w.goals || []).forEach(g => { wgN++; if (g.done) wgD++; }); Object.values(w.days || {}).forEach(a => (a || []).forEach(b => { bN++; if (b.done) bD++; })); });
       weeksTracked += sc.length; allScores = allScores.concat(sc);
       const goals = (q.goals || []).map((g, gi) => { let n = 0, d = 0; q.weeks.forEach(w => (w.goals || []).forEach(x => { if (x.linkedGoal === gi) { n++; if (x.done) d++; } })); return { text: (g.text || '').trim(), n, d, ideal: find(g.ideal) }; }).filter(g => g.text);
+      (q.goalsLow || []).forEach(g => { const text = (g.text || '').trim(); if (text) goals.push({ text, ...plannerLow.progress(q, g), ideal: find(g.ideal), low: true, done: !!g.done }); });
       return { id, label: W.qLabel(id), avg: sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : null, weeks: sc.length, goals };
     });
     let habitDays = 0, habitMonths = [];
@@ -5223,7 +5260,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
       </div>
 
       ${quarters.some(q => q.goals.length) ? `<div class="ry-h">Quarterly goals</div><div class="ry-goals">${quarters.filter(q => q.goals.length).map(q => `<div class="ry-gq"><div class="k">${q.label}</div>${q.goals.map(g => { const p = pct(g.d, g.n);
-          return `<div class="ry-g"${g.ideal ? ` style="--ic:${g.ideal.c}"` : ''}><i></i><span class="t">${esc(g.text)}</span><span class="m">${g.n ? g.d + '/' + g.n + ' weekly goals' : 'no weekly goals linked'}</span>${p !== null ? `<div class="idl-bar"><div style="width:${p}%;background:${scoreCol(p)}"></div></div>` : ''}</div>`; }).join('')}</div>`).join('')}</div>` : ''}
+          return `<div class="ry-g"${g.ideal ? ` style="--ic:${g.ideal.c}"` : ''}><i></i><span class="t">${esc(g.text)}</span><span class="m">${g.low ? 'Lower priority · ' + (g.done ? 'Done' : 'Not done') + (g.n ? ' · ' + g.d + '/' + g.n + ' weekly goals' : '') : g.n ? g.d + '/' + g.n + ' weekly goals' : 'no weekly goals linked'}</span>${p !== null ? `<div class="idl-bar"><div style="width:${p}%;background:${scoreCol(p)}"></div></div>` : ''}</div>`; }).join('')}</div>`).join('')}</div>` : ''}
 
       ${yg.length ? `<div class="ry-h">${y} goals</div><div class="ry-goals"><div class="ry-gq">${yg.map(g => { const i = find(g.ideal); return `<div class="ry-g"${i ? ` style="--ic:${i.c}"` : ''}><i></i><span class="t${g.done ? '' : ''}">${esc(g.text || 'Untitled goal')}</span><span class="m">${g.done ? 'Done' : 'Not done'}</span></div>`; }).join('')}</div></div>` : ''}
 
@@ -5303,6 +5340,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
         if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Remove it?'; setTimeout(() => { if (del.isConnected) { del.classList.remove('sure'); del.textContent = 'Remove'; } }, 3500); return; }
         const r = yearRec(y); r.ideals = r.ideals.filter(i => i.id !== del.dataset.del); save(); render(); return;
       }
+      const lt = t.closest('[data-ltick]');
+      if (lt) { const g = ((W.all.quarters[lt.dataset.q] || {}).goalsLow || [])[+lt.dataset.ltick]; if (g) { g.done = !g.done; W.save(); render(); } return; }
       const tick = t.closest('[data-tick]');
       if (tick) {
         const [w, gi] = tick.dataset.tick.split(':').map(Number), q = W.all.quarters[tick.dataset.q], g = q && q.weeks[w] && q.weeks[w].goals[gi]; if (!g) return;
