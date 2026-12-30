@@ -23,8 +23,8 @@ header button{background:#141218cc}
 #far svg{position:absolute;bottom:138px;left:0;display:block}
 #land{position:absolute;left:0;right:0;bottom:0;height:140px;background:var(--land);border-top:10px solid #f4f1ee26}
 .month{position:absolute;white-space:nowrap;bottom:10px;font-size:18px;font-weight:600;opacity:.85;padding-left:10px;border-left:3px solid #ffffff59}
-#hud{margin-top:12px;max-width:min(560px,74vw)}#hud b{font:600 20px Gabarito,sans-serif;display:block}#hud span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:17px;line-height:1.4;white-space:pre-line}
-.lm{position:absolute;bottom:138px;width:200px;height:210px;pointer-events:none}
+#hud{margin-top:12px;max-width:min(560px,74vw)}#hq{font:600 20px Gabarito,sans-serif}#hf{font-size:17px;line-height:1.4;max-height:82px}#hf:focus{max-height:190px;overflow:auto;background:#0e0c12e6}
+.lm{position:absolute;bottom:138px;width:200px;height:210px;pointer-events:none}.lm svg *{pointer-events:auto;cursor:pointer}
 .lm svg,#me svg{display:block;width:100%;height:100%;overflow:visible}
 .stop{position:absolute;bottom:46px;width:132px;margin-left:-66px;min-height:64px;padding:0 4px;background:none;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-size:14px;line-height:1.2;text-align:center}
 .stop{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}.stop:hover{background:#ffffff14}
@@ -35,10 +35,12 @@ header button{background:#141218cc}
 .stop i{flex:none;width:18px;height:18px;border-radius:50%;margin:5px 0 6px;border:3px solid #f4f1ee;background:var(--land)}
 .stop.on i{background:#f4f1ee;box-shadow:0 0 0 5px #ffffff40}
 .stop.done i{background:#7fd6a4;border-color:#7fd6a4}
-#me{position:absolute;bottom:128px;width:92px;height:150px;margin-left:-46px;z-index:2}
+#me{pointer-events:none;position:absolute;bottom:128px;width:92px;height:150px;margin-left:-46px;z-index:2}
 #me.drive{width:200px;margin-left:-100px}
-.bub{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#f4f1ee;color:#17141c;font-weight:600;font-size:16px;line-height:1.2;padding:7px 13px;border-radius:12px;white-space:nowrap;transition:opacity .2s}
-.bub:empty,.go .bub{opacity:0}
+.bub{width:max-content;pointer-events:auto;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#f4f1ee;color:#17141c;font-weight:600;font-size:16px;line-height:1.2;padding:7px 13px;border-radius:12px;white-space:nowrap;transition:opacity .2s}
+.go .bub,.bub[hidden]{opacity:0;pointer-events:none}.bub.no{opacity:.55}.bub.no:focus-within{opacity:1}
+.bub .e{width:auto;min-width:36px;max-width:220px;margin:0;padding:0;border:0;border-radius:4px;text-align:center;cursor:text}.bub .e:hover,.bub .e:focus{background:none}.bub:focus-within{box-shadow:0 0 0 3px #ffd9a8}
+.name{position:absolute;bottom:46px;height:64px;width:160px;margin-left:-80px;padding-top:29px;z-index:4}.name .e{width:100%;margin:0;background:#0e0c12;border-color:#ffffff66;font-size:14px;font-weight:600;line-height:1.2;text-align:center}
 .bub::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#f4f1ee}
 .go .l1{animation:sw .5s linear infinite}.go .l2{animation:sw .5s linear -.25s infinite}
 .go .body{animation:bo .25s ease-in-out infinite alternate}
@@ -74,15 +76,15 @@ label input:not([type=checkbox]),select,textarea{display:block;width:100%;min-he
 .e{display:block;width:calc(100% + 16px);margin:0 -8px;padding:4px 8px;font:inherit;color:inherit;line-height:inherit;letter-spacing:inherit;background:none;border:1px solid transparent;border-radius:10px;resize:none;overflow:hidden;min-height:0;field-sizing:content}
 .e:hover{background:#ffffff12}.e:focus{background:#0e0c12a6;border-color:#ffffff40;outline:none}
 .e::placeholder{color:inherit;opacity:.6}
-h1 .e{width:min(560px,56vw)}header button{white-space:nowrap}#card .when{display:flex;gap:4px;align-items:baseline}#card .when b{white-space:nowrap;font-weight:600}#card .when .e{margin:0;width:auto;flex:1;max-width:320px}
+h1 .e{width:min(560px,56vw)}header button{white-space:nowrap}#card .when{display:flex;gap:4px;align-items:baseline}#card .when select{width:auto;min-height:32px;margin:0 0 0 -6px;padding:2px 4px;font:inherit;color:inherit;background:#141218;border:1px solid transparent;border-radius:8px;cursor:pointer}#card .when select:hover{border-color:#ffffff40}#card .when b{white-space:nowrap;font-weight:600}#card .when .e{margin:0;width:auto;flex:1;max-width:320px}
 #card div:first-child{min-width:0}#card .e.n{min-height:44px;max-width:640px}
 @media(max-width:560px){#card{grid-template-columns:minmax(0,1fr)}#qs .q{align-items:flex-start;flex-direction:column-reverse;gap:6px}#qs .q .e{width:calc(100% + 16px);flex:none}.bar button{flex:1;padding:0 10px}.bar span{width:100%;margin:0}}
 @media(prefers-reduced-motion:reduce){.go *{animation:none!important}}
 </style></head><body>
 <div id="stage">
-  <header><div><h1><textarea class="e" rows="1" id="pt" data-f="page" maxlength="40" aria-label="Page title">My 2027</textarea></h1><div id="hud"><b id="hq"></b><span id="hf"></span></div></div><button id="add">Add a stop</button></header>
+  <header><div><h1><textarea class="e" rows="1" id="pt" data-f="page" maxlength="40" aria-label="Page title">My 2027</textarea></h1><div id="hud"><textarea class="e" rows="1" id="hq" data-f="name" maxlength="40" aria-label="Name of this quarter"></textarea><textarea class="e" rows="1" id="hf" data-f="head" maxlength="5000" placeholder="Your focus in one line" aria-label="Focus for this quarter"></textarea></div></div><button id="add">Add a stop</button></header>
   <div id="far"></div><div id="land"></div>
-  <div id="world"><div id="things"></div><div id="me"><div class="bub" id="bub"></div><div id="fig" style="height:100%"></div></div></div>
+  <div id="world"><div id="things"></div><div id="me"><div class="bub" id="bub" hidden><textarea class="e" rows="1" id="bt" data-f="say" maxlength="60" placeholder="Say something" aria-label="Speech bubble"></textarea></div><div id="fig" style="height:100%"></div></div></div>
 </div>
 <div class="wrap">
   <input type="range" id="year" min="0" max="1000" value="0" aria-label="Move through the year">
@@ -96,7 +98,7 @@ h1 .e{width:min(560px,56vw)}header button{white-space:nowrap}#card .when{display
   <div class="two"><label>Month<select id="f-m"></select></label>
   <label>More detail on timing<input id="f-when" maxlength="50" placeholder="For example, end of the month"></label>
   <label>Scene<select id="f-kind"></select></label>
-  <label>Speech bubble<input id="f-say" maxlength="22"></label></div>
+  <label>Speech bubble<input id="f-say" maxlength="60"></label></div>
   <label>Notes<textarea id="f-note" rows="3" maxlength="5000"></textarea></label>
   <label class="ck"><input type="checkbox" id="f-done">Done</label>
   <div class="act"><button type="button" id="del">Delete</button><button type="button" id="cancel">Cancel</button><button class="main" id="save">Save</button></div>
@@ -178,7 +180,8 @@ function draw(){
  // blend into the next season over the last sixth of each quarter
  const q=qAt(pos),f=Math.max(0,((pos-mx[q*3])/(mx[q*3+3]-mx[q*3])-.87)/.13),n=Q[Math.min(3,q+1)];
  ['--top','--low','--land','--far'].forEach((k,i)=>$('stage').style.setProperty(k,mix(Q[q][i],n[i],Math.min(1,f))));
- if($('hq').textContent!=qn(q))$('hq').textContent=qn(q);const fo=meta['q'+(q+1)]?.head||focus[q+1]||'';if($('hf').textContent!=fo)$('hf').textContent=fo;
+ settle('hq');settle('hf');const hm=meta['q'+(q+1)]||{},hk=hm.head||!hm.focus?'head':'focus';
+ [['hq',qn(q),'name'],['hf',hm[hk]||'',hk]].forEach(([i,v,k])=>{const e=$(i);if(document.activeElement==e&&e.dataset.id=='q'+(q+1))return;if(e.value!=v||e.dataset.id!='q'+(q+1)){e.value=v;e.dataset.id='q'+(q+1);e.dataset.f=k;fit()}e.dataset.f=k});
  if(q!=shown)panel();
  if(document.activeElement!=$('year')||raf)$('year').value=(pos-PAD)/(W-2*PAD)*1000;
 }
@@ -187,12 +190,12 @@ function dress(moving){
  const pc=document.querySelector('.lm[data-k=car]');if(pc)pc.style.visibility=got&&pos>x(got)+4?'hidden':'';
  $('me').className=(moving?'go ':'')+(drive?'drive':'');
  if(o!=fig){fig=o;$('fig').innerHTML=drive?driver():person(o)}
- $('bub').textContent=s&&!moving?s.say||'':'';
+ settle('bt');const bt=$('bt'),show=!!s&&!moving;$('bub').hidden=!show;if(show&&!(document.activeElement==bt&&bt.dataset.id==s.id)&&(bt.dataset.id!=s.id||bt.value!=(s.say||''))){bt.dataset.id=s.id;bt.value=s.say||'';fit()}$('bub').classList.toggle('no',show&&!bt.value);
 }
 function render(){
  if(down){pend=true;return}
  place();
- $('things').innerHTML=MN.map((m,i)=>`<div class="month" style="left:${mx[i]}px">${m}</div>`+(stops.some(s=>s.m==i+1)?'':`<button class="plus" data-add="${i+1}" style="left:${(mx[i]+mx[i+1])/2}px">Add to ${m}</button>`)).join('')+stops.map(s=>`<div class="lm" data-k="${esc(s.kind)}" style="left:${x(s)+22}px"><svg viewBox="0 0 200 210" aria-hidden="true">${(S[s.kind]||S.star)[1]}</svg></div>`).join('')
+ if(!typing($('things')))$('things').innerHTML=MN.map((m,i)=>`<div class="month" style="left:${mx[i]}px">${m}</div>`+(stops.some(s=>s.m==i+1)?'':`<button class="plus" data-add="${i+1}" style="left:${(mx[i]+mx[i+1])/2}px">Add to ${m}</button>`)).join('')+stops.map(s=>`<div class="lm" data-pic="${esc(s.id)}" data-k="${esc(s.kind)}" style="left:${x(s)+22}px"><svg viewBox="0 0 200 210" aria-hidden="true">${(S[s.kind]||S.star)[1]}</svg></div>`).join('')
  +stops.map((s,i)=>`<button class="stop${i==cur?' on':''}${s.done?' done':''}" data-i="${i}" style="left:${x(s)}px"><i></i>${esc(s.title)}</button>`).join('');
  if(!typing($('pt')))$('pt').value=meta.page?.title||'My 2027';
  panel(true);
@@ -213,8 +216,8 @@ function card(){
  $('count').textContent=n?(cur<0?`${n} stops`:`Stop ${cur+1} of ${n}`):'';
  document.querySelectorAll('[data-i]').forEach(b=>b.classList.toggle('on',b.dataset.i==cur));
  if(typing($('card'))){if(typing($('card')).dataset.id==s?.id)return;typing($('card')).blur()}
- $('card').innerHTML=s?`<div><div class="when"><b>${MN[s.m-1]}${s.done?', done':''}</b><textarea class="e" rows="1" data-f="when" data-id="${esc(s.id)}" maxlength="50" placeholder="Add timing" aria-label="Timing">${esc(s.when)}</textarea></div><h2><textarea class="e" rows="1" data-f="title" data-id="${esc(s.id)}" maxlength="60" aria-label="Name of this stop">${esc(s.title)}</textarea></h2><textarea class="e n" rows="1" data-f="note" data-id="${esc(s.id)}" maxlength="5000" placeholder="Add notes" aria-label="Notes">${esc(s.note)}</textarea></div><div><button data-tick>${s.done?'Mark not done':'Mark done'}</button><button data-mv="-1" ${cur==0&&s.m==1?'disabled':''}>Earlier</button><button data-mv="1" ${cur==n-1&&s.m==12?'disabled':''}>Later</button><button data-edit>More</button></div>`
- :!loaded?'<div><h2>Loading your year</h2></div><div></div>':n?`<div><div class="when">Start of the year</div><h2>First stop: ${esc(stops[0].title)}</h2><p>Press Next stop to walk there, Play to go through the whole year, or tap any stop. Drag a stop along the road to move it to another month. Tap any text to change it.</p></div><div></div>`
+ $('card').innerHTML=s?`<div><div class="when"><select data-mo aria-label="Month">${MN.map((m,i)=>`<option value="${i+1}"${i+1==s.m?' selected':''}>${m}</option>`).join('')}</select>${s.done?'<b>Done</b>':''}<textarea class="e" rows="1" data-f="when" data-id="${esc(s.id)}" maxlength="50" placeholder="Add timing" aria-label="Timing">${esc(s.when)}</textarea></div><h2><textarea class="e" rows="1" data-f="title" data-id="${esc(s.id)}" maxlength="60" aria-label="Name of this stop">${esc(s.title)}</textarea></h2><textarea class="e n" rows="1" data-f="note" data-id="${esc(s.id)}" maxlength="5000" placeholder="Add notes" aria-label="Notes">${esc(s.note)}</textarea></div><div><button data-tick>${s.done?'Mark not done':'Mark done'}</button><button data-mv="-1" ${cur==0&&s.m==1?'disabled':''}>Earlier</button><button data-mv="1" ${cur==n-1&&s.m==12?'disabled':''}>Later</button><button data-edit>More</button></div>`
+ :!loaded?'<div><h2>Loading your year</h2></div><div></div>':n?`<div><div class="when">Start of the year</div><h2>First stop: ${esc(stops[0].title)}</h2><p>Press Next stop to walk there, Play to go through the whole year, or tap any stop. Drag a stop along the road to move it to another month. Tap any text to change it. Tap a stop again to rename it, or tap its picture to swap it.</p></div><div></div>`
  :'<div><h2>No stops yet</h2><p>Add the first thing you want to happen in 2027.</p></div><div></div>';
  fit();
 }
@@ -229,9 +232,10 @@ function step(){if(!playing)return;if(cur>=stops.length-1)return stop();go(cur+1
 $('next').onclick=()=>{stop();go(cur+1)};$('back').onclick=()=>{stop();go(cur-1)};
 $('play').onclick=()=>{if(playing)return stop();playing=true;if(cur>=stops.length-1){cur=-1;pos=PAD}step();card()};
 $('year').oninput=e=>{stop();cancelAnimationFrame(raf);raf=0;pos=PAD+e.target.value/1000*(W-2*PAD);let i=-1;stops.forEach((s,j)=>{if(x(s)<=pos+2)i=j});if(i!=cur){cur=i;card()}dress(false);draw()};
-document.addEventListener('click',e=>{if(dragged){dragged=false;return}const b=e.target.closest('[data-i]');if(b){stop();go(+b.dataset.i)}
+document.addEventListener('click',e=>{if(dragged){dragged=false;return}const b=e.target.closest('[data-i]');if(b){stop();if(+b.dataset.i==cur&&!raf&&b.closest('.stop')){rename(b);return}go(+b.dataset.i)}
  if(e.target.closest('[data-edit]'))open(stops[cur]);
  if(e.target.closest('[data-tick]')){const s=stops[cur];put({...s,done:!s.done})}
+ const pc=e.target.closest('[data-pic]');if(pc){open(stops.find(s=>s.id==pc.dataset.pic));$('f-kind').focus();return}
  const w=e.target.closest('[data-go]');if(w){const q=+w.dataset.go,i=stops.findIndex(s=>Math.ceil(s.m/3)==q+1);stop();if(i>=0)go(i);else{cur=stops.filter(s=>s.m<=q*3).length-1;card();walk(mx[q*3]+4)}}
  const m=e.target.closest('[data-mv]');if(m)nudge(+m.dataset.mv);
  const a=e.target.closest('[data-add]');if(a)open(null,{kind:'star',m:a.dataset.add});
@@ -257,9 +261,14 @@ addEventListener('pointermove',e=>{if(!D)return;D.cx=e.clientX;if(!D.on){if(Math
 function drop(save){const d=D;D=null;if(!d?.on)return;d.z.remove();dragged=true;setTimeout(()=>dragged=false,80);if(save)arrange(d.id,d.m,d.at);if(!busy)render()}
 addEventListener('pointerup',()=>drop(true));addEventListener('pointercancel',()=>drop(false));
 // type straight onto the page: saves shortly after you stop typing, and when you leave the field
+function rename(b){const s=stops[b.dataset.i],n=document.createElement('div');n.className='name';n.style.left=b.style.left;
+ n.innerHTML=`<textarea class="e" rows="1" data-f="title" data-id="${esc(s.id)}" maxlength="60" aria-label="Name of this stop">${esc(s.title)}</textarea>`;
+ b.style.visibility='hidden';b.after(n);const e=n.firstChild;e.focus();e.select();fit()}
 function typing(el){const a=document.activeElement;return a&&a.dataset.f&&el.contains(a)?a:null}
-function fit(){if(CSS.supports('field-sizing','content'))return;document.querySelectorAll('.e').forEach(e=>{e.style.height='0';e.style.height=e.scrollHeight+2+'px'})}
+function fit(){if(CSS.supports('field-sizing','content'))return;$('bt').style.width=Math.min(22,Math.max(5,$('bt').value.length||13))+1+'ch';document.querySelectorAll('.e').forEach(e=>{e.style.height='0';e.style.height=e.scrollHeight+2+'px'})}
 const todo=new Map();
+// save what was typed before a shared field moves on to another stop or quarter
+function settle(i){const e=$(i);if(todo.has(e)&&document.activeElement!=e)keepText(e)}
 function later(e,ms){clearTimeout(todo.get(e));todo.set(e,setTimeout(()=>keepText(e),ms))}
 async function keepText(e){
  clearTimeout(todo.get(e));todo.delete(e);const f=e.dataset.f,id=e.dataset.id,v=e.value.trim();
@@ -271,13 +280,14 @@ async function keepText(e){
  const s=stops.find(a=>a.id==id);if(!s||(s[f]||'')==v||(f=='title'&&!v))return;s[f]=v;await put(s);
 }
 document.addEventListener('input',e=>{if(e.target.dataset.f){fit();later(e.target,700)}});
+document.addEventListener('change',e=>{if(!e.target.matches('[data-mo]'))return;stop();const s=stops[cur],m=+e.target.value;if(s)arrange(s.id,m,stops.filter(a=>a.m==m).length)});
 document.addEventListener('focusin',e=>{if(e.target.dataset.f&&playing)stop()});
 document.addEventListener('focusout',e=>{if(e.target.dataset.f){later(e.target,80);setTimeout(()=>render(),160)}});
 addEventListener('pagehide',()=>[...todo.keys()].forEach(keepText));
 // hold redraws while a press is under way, so the button being pressed is not replaced
 addEventListener('pointerdown',()=>down=true,true);
 const up=()=>{down=false;if(pend)setTimeout(()=>{if(!down&&pend){pend=false;render()}},60)};addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
-document.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&/^(page|name|head|title|when)$/.test(e.target.dataset.f)){e.preventDefault();e.target.blur();return}if($('dlg').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key=='ArrowRight'&&cur<stops.length-1){stop();go(cur+1)}if(e.key=='ArrowLeft'&&cur>=0){stop();go(cur-1)}});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&/^(page|name|head|title|when|say)$/.test(e.target.dataset.f)){e.preventDefault();e.target.blur();return}if($('dlg').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key=='ArrowRight'&&cur<stops.length-1){stop();go(cur+1)}if(e.key=='ArrowLeft'&&cur>=0){stop();go(cur-1)}});
 addEventListener('resize',draw);
 
 // editing and saving
