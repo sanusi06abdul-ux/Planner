@@ -3819,14 +3819,24 @@ function doGet(e) {
 #cover.gone{transform:translateY(-100%);}
 #cover.off{display:none;}
 #cover .cv-bg{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(28px) brightness(.45);}
+/* the board always shows whole: date + ideals get their own space (under it, or beside it on wide screens) */
+#cover .cv-wrap{position:absolute;inset:0;display:flex;flex-direction:column;}
+#cover .cv-stage{position:relative;flex:1 1 0;min-width:0;min-height:0;}
 #cover .cv-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
-#cover .cv-foot{position:absolute;left:0;right:0;bottom:0;padding:70px 24px calc(26px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(11,11,10,.92),rgba(11,11,10,.6) 55%,transparent);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;pointer-events:none;}
-#cover .cv-date{font-family:'DM Serif Display',Georgia,serif;font-size:26px;color:#e8e6df;}
+#cover .cv-foot{flex:0 0 auto;padding:10px 20px calc(12px + env(safe-area-inset-bottom));background:rgba(11,11,10,.72);display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;}
+#cover .cv-wrap.side{flex-direction:row;}
+#cover .cv-wrap.side .cv-foot{width:var(--cvw,260px);padding:28px 20px;justify-content:center;align-items:flex-start;text-align:left;gap:20px;overflow:hidden;}
+#cover .cv-wrap.side .cv-ideals{flex-direction:column;flex-wrap:nowrap;gap:12px;font-size:14px;line-height:1.4;}
+#cover .cv-wrap.side .cv-ideals span{align-items:flex-start;}
+#cover .cv-wrap.side .cv-ideals i{margin-top:6px;flex-shrink:0;}
+#cover .cv-wrap.side .cv-go{align-items:flex-start;}
+@media (max-height:520px){#cover .cv-wrap.side .cv-foot{padding:12px 16px;gap:10px;}#cover .cv-wrap.side .cv-date{font-size:18px;}#cover .cv-wrap.side .cv-ideals{font-size:12px;gap:5px;line-height:1.3;}#cover .cv-wrap.side .cv-ideals i{margin-top:4px;}#cover .cv-wrap.side .cv-go{display:none;}}
+#cover .cv-date{font-family:'DM Serif Display',Georgia,serif;font-size:22px;line-height:1.2;color:#e8e6df;}
 #cover .cv-date em{color:#d4a853;}
 #cover .cv-go{font-family:'DM Sans',system-ui,sans-serif;font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:#9a9890;display:flex;flex-direction:column;align-items:center;gap:4px;}
 #cover .cv-go::before{content:'⌃';font-size:20px;color:#d4a853;animation:cvBob 1.6s ease-in-out infinite;}
 @keyframes cvBob{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
-#cover .cv-tools{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;display:flex;gap:8px;}
+#cover .cv-tools{display:flex;gap:8px;}
 #cover .cv-tools button,#cover .cv-empty button{font-family:'DM Sans',system-ui,sans-serif;font-size:12.5px;background:rgba(17,17,17,.7);color:#c8c6bf;border:1px solid #333330;border-radius:8px;padding:7px 11px;cursor:pointer;backdrop-filter:blur(6px);}
 #cover .cv-tools button:hover,#cover .cv-empty button:hover{color:#d4a853;border-color:#d4a853;}
 #cover .cv-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;}
@@ -3955,10 +3965,21 @@ function doGet(e) {
   let url = null, shown = true, hiddenAt = 0;
 
   function dateLine(){ const d = new Date(); return `${d.toLocaleDateString('en-GB', { weekday: 'long' })} <em>${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</em>`; }
+  // wide screen: put the date + ideals beside the board, in the space it can't fill anyway
+  function layout(){
+    const wrap = cover.querySelector('.cv-wrap'), im = cover.querySelector('.cv-img'); if (!wrap || !im.naturalWidth) return;
+    const spare = innerWidth - innerHeight * im.naturalWidth / im.naturalHeight, side = spare >= 180;
+    wrap.classList.toggle('side', side);
+    wrap.style.setProperty('--cvw', Math.min(spare, 320) + 'px');
+  }
+  window.addEventListener('resize', layout);
   function paint(){
-    if (url) cover.innerHTML = `<img class="cv-bg" src="${url}" alt="" aria-hidden="true"/><img class="cv-img" src="${url}" alt="Your vision board"/>
-      <div class="cv-tools"><button data-cv="change">Change picture</button></div>
-      <div class="cv-foot"><div class="cv-date">${dateLine()}</div><div class="cv-go">Tap or swipe up to open</div></div>`;
+    if (url) {
+      cover.innerHTML = `<img class="cv-bg" src="${url}" alt="" aria-hidden="true"/><div class="cv-wrap">
+      <div class="cv-stage"><img class="cv-img" src="${url}" alt="Your vision board"/></div>
+      <div class="cv-foot"><div class="cv-date">${dateLine()}</div><div class="cv-go">Tap or swipe up to open</div><div class="cv-tools"><button data-cv="change">Change picture</button></div></div></div>`;
+      const im = cover.querySelector('.cv-img'); im.onload = layout; layout();
+    }
     else cover.innerHTML = `<div class="cv-empty"><h2>Your <em>vision board</em></h2><p>Add a picture of your vision board. It'll be the first thing you see each time you open your planner.</p><button class="pri" data-cv="change">Choose picture</button><button data-cv="enter">Open planner</button></div>`;
   }
   async function loadImg(){
