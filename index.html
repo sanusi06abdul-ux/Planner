@@ -4518,25 +4518,45 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
 @media (max-width:760px){.lp-row{flex-wrap:wrap;}.lp-text{flex:1 1 calc(100% - 90px);}.lp-row .ideal-chip{margin-left:32px;}}
 
 /* ── Ideals web ── */
-.idl-web{position:relative;height:480px;margin:6px 0 22px;border:1px solid var(--border);border-radius:16px;background:radial-gradient(ellipse at 50% 46%,#151513 0%,#0c0c0b 72%);overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;}
-.idl-web.drag{cursor:grabbing;}
-.idl-web.pt{cursor:pointer;}
-.idl-web canvas{display:block;width:100%;height:100%;}
-.idl-web-tip{position:absolute;pointer-events:none;max-width:240px;padding:7px 10px;border-radius:8px;background:rgba(18,18,16,.96);border:1px solid var(--border2);font-size:12.5px;line-height:1.35;color:#e8e6df;transform:translate(-50%,calc(-100% - 14px));z-index:2;}
-.idl-web-tip small{display:block;color:#8b887e;font-size:11px;margin-top:2px;}
-.idl-web-legend{position:absolute;left:14px;bottom:12px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:#8b887e;pointer-events:none;}
-.idl-web-legend i{display:inline-block;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1.5px solid #b5b2a8;}
-.idl-web-legend .l0{width:10px;height:10px;background:#e2b75c;border-color:#e2b75c;}
-.idl-web-legend .l1{width:8px;height:8px;}
-.idl-web-legend .l2{width:7px;height:7px;border-style:dashed;}
-.idl-web-legend .l3{width:5px;height:5px;background:#b5b2a8;}
-.idl-web-legend .l4{width:14px;height:0;border-radius:0;border-width:1px 0 0;border-style:dashed;}
-.idl-web-hint{position:absolute;left:14px;top:12px;font-size:11px;color:#6c695f;pointer-events:none;}
-.idl-web-hide,.idl-web-show{background:none;border:1px solid var(--border);color:#8b887e;border-radius:8px;padding:4px 10px;font-size:11.5px;cursor:pointer;font-family:inherit;}
-.idl-web-hide{position:absolute;top:10px;right:10px;}
-.idl-web-hide:hover,.idl-web-show:hover{color:#e8e6df;border-color:var(--border2);}
+.idl-web{position:relative;margin:6px 0 26px;padding:34px 22px 30px;border-radius:20px;background:#141412;}
+.idl-web svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;}
+.idl-web svg path{fill:none;stroke-width:1.5;stroke-linecap:round;opacity:.42;}
+.wb-map{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:36px;align-items:center;}
+.wb-side{display:flex;flex-direction:column;gap:30px;min-width:0;}
+.wb-year{font-family:var(--font-display,Georgia,serif);font-size:27px;color:#e2c27c;padding:4px 2px;}
+.wb-branch{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:24px;align-items:center;}
+.wb-side.l .wb-branch{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);}
+.wb-side.l .wb-ideal{grid-column:2;grid-row:1;}
+.wb-side.l .wb-goals{grid-column:1;grid-row:1;align-items:flex-end;}
+.wb-side.l .wb-goals button{text-align:right;}
+.idl-web .wb-ideal,.idl-web .wb-goals button{font-family:inherit;border:0;cursor:pointer;text-align:left;}
+.idl-web .wb-ideal{background:color-mix(in srgb,var(--ic) 15%,#191917);color:#ece9e0;font-size:14.5px;font-weight:600;line-height:1.4;padding:12px 15px;border-radius:14px;overflow-wrap:anywhere;}
+.idl-web .wb-ideal:hover{background:color-mix(in srgb,var(--ic) 24%,#191917);}
+.wb-goals{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;}
+.idl-web .wb-goals button{background:none;color:#c3c0b6;font-size:13.5px;line-height:1.4;padding:5px 7px;border-radius:8px;overflow-wrap:anywhere;max-width:100%;}
+.idl-web .wb-goals button:hover{color:#f0ede4;background:#ffffff0d;}
+.idl-web .wb-goals button.done{text-decoration:line-through;opacity:.6;}
+.idl-web .wb-goals small{font-size:12px;color:#98958a;margin-left:6px;white-space:nowrap;}
+.idl-web .wb-goals i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:6px;vertical-align:1px;}
+.idl-web .wb-goals .wb-more{color:#98958a;font-size:12.5px;white-space:nowrap;}
+.wb-goals .nb{white-space:nowrap;}
+.idl-web .wb-goals h5{font-size:12px;font-weight:600;color:#98958a;margin:9px 7px 1px;}
+.idl-web-hide,.idl-web-show{background:none;border:0;color:#98958a;border-radius:8px;padding:6px 10px;font-size:12.5px;cursor:pointer;font-family:inherit;}
+.idl-web-hide{position:absolute;top:8px;right:10px;z-index:1;}
+.idl-web-hide:hover,.idl-web-show:hover{color:#e8e6df;background:#ffffff0d;}
 .idl-web-bar{display:flex;justify-content:flex-end;margin:2px 0 14px;}
-@media (max-width:640px){.idl-web{height:360px;margin-left:-4px;margin-right:-4px;}.idl-web-legend{font-size:10px;gap:3px 10px;left:10px;bottom:9px;}.idl-web-hint{display:none;}}
+.idl-web.narrow{padding:18px 14px 22px 16px;}
+.idl-web:not(.narrow) .wb-loose .wb-goals{grid-column:1/-1;}
+.narrow .wb-map{display:block;}
+.narrow .wb-year{display:inline-block;margin-bottom:14px;}
+.narrow .wb-side{gap:22px;padding-left:24px;}
+.narrow .wb-side+.wb-year+.wb-side,.narrow .wb-side.r{margin-top:22px;}
+.narrow .wb-branch,.narrow .wb-side.l .wb-branch{display:block;}
+.narrow .wb-ideal{display:block;width:100%;}
+.narrow .wb-goals,.narrow .wb-side.l .wb-goals{align-items:flex-start;padding:7px 0 0 26px;}
+.narrow .wb-side.l .wb-goals button{text-align:left;}
+.narrow .wb-loose .wb-goals,.narrow .wb-side.l .wb-loose .wb-goals{padding-left:0;}
+.idl-web.narrow .wb-goals button{padding-top:8px;padding-bottom:8px;}
 
 /* ── Year Review page ── */
 .ry-h{font-size:11px;font-weight:600;color:#8b887e;text-transform:uppercase;letter-spacing:1.3px;margin:26px 0 10px;}
@@ -5044,199 +5064,86 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
 
   // ── Ideals web: year in the centre, ideals around it, their goals further out ──
   const WEB_K = 'plannerkeep_web';
-  const webRot = { rx: 0, ry: 0, t: 0 };
   let webStop = null;
+  const webOpen = new Set(); // ideals whose quarter and week goals are unfolded
   function webHTML(y, qid, live, has){
     if (!has) return '';
     if (localStorage.getItem(WEB_K) === 'off') return `<div class="idl-web-bar"><button type="button" class="idl-web-show" data-webtoggle="on">Show the web</button></div>`;
-    return `<div class="idl-web" id="idlWeb"><canvas aria-label="Web of your ${y} ideals and the goals linked to them" role="img"></canvas>
-      <div class="idl-web-hint">Drag to turn · click a goal to open it</div>
-      <div class="idl-web-tip" hidden></div>
-      <div class="idl-web-legend"><span><i class="l0"></i>Ideal</span><span><i class="l1"></i>${y} goal</span>${qid ? `<span><i class="l2"></i>${W.qLabel(qid)} goal</span><span><i class="l3"></i>Week ${live + 1} goal</span>` : ''}<span><i class="l4"></i>Several ideals</span></div>
-      <button type="button" class="idl-web-hide" data-webtoggle="off">Hide</button></div>`;
-  }
-  function buildWeb(y, qid, live){
-    const R1 = 112, R2 = 196, R3 = 258, R4 = 312;
     const q = qid ? W.all.quarters[qid] : null, real = list(y), inYear = new Set(real.map(i => i.id));
-    const tied = a => a.filter(id => inYear.has(id));
-    const txt = x => (x.g.text || '').trim();
+    const tied = a => a.filter(id => inYear.has(id)), txt = x => (x.g.text || '').trim();
     const YG = ygoals(y).map((g, gi) => ({ g, gi, t: tied(ids(g)) })).filter(txt);
     const QG = q ? (q.goals || []).map((g, gi) => ({ g, gi, t: tied(ids(g)) })).filter(txt) : [];
     const wk = q && q.weeks[live];
     const WG = wk ? (wk.goals || []).map((g, gi) => ({ g, gi, t: tied(wgIdeal(q, live, g).ids) })).filter(txt) : [];
-    const NONE = { id: '__none', c: '#8b887e', none: true };
-    const ideals = [YG, QG, WG].some(L => L.some(x => !x.t.length)) ? [...real, NONE] : real.slice(), n = ideals.length;
-    const prim = x => x.t[0] || '__none', all = x => x.t.length ? x.t : ['__none'];
-    const nodes = [], edges = [];
-    const KX = 1, sph = (R, az, el) => [R * KX * Math.cos(az), R * Math.sin(az), el * 180];
-    const add = o => (nodes.push(o), o);
-    const center = add({ k: 'c', p: [0, 0, 0], r: 9, label: String(y), c: '#e2b75c' });
-    const span = Math.min(1.25, (2 * Math.PI / Math.max(n, 1)) * 0.78);
-    const fan = (m, j, max) => m > 1 ? (j - (m - 1) / 2) * Math.min(max, span / (m - 1)) : 0;
-    const iNode = {}, qNodes = {}, shared = [];
-    ideals.forEach((i, k) => {
-      const az = 2 * Math.PI * k / n - Math.PI / 2, el = n > 2 ? (k % 2 ? 0.22 : -0.22) : 0;
-      // goals with no ideal hang straight off the year, with no hub or label of their own
-      const I = iNode[i.id] = i.none ? { az, el, c: i.c, ideal: i.id, none: true } : add({ k: 'i', p: sph(R1, az, el), r: 6.5, label: i.text || 'Untitled ideal', c: i.c, ideal: i.id, ideals: [i.id], az, el });
-      const from = I.none ? center : I;
-      if (!I.none) edges.push([center, I, i.c, i.id]);
-      const ys = YG.filter(x => prim(x) === i.id);
-      ys.forEach((x, j) => {
-        const N = add({ k: 'y', p: sph(R2, az + fan(ys.length, j, 0.34), el + (j % 2 ? 0.16 : -0.1)), r: 4.6, label: x.g.text, c: i.c, ideal: i.id, ideals: all(x), done: !!x.g.done });
-        edges.push([from, N, i.c, i.id]); if (x.t.length > 1) shared.push(N);
-      });
-      const qs = QG.filter(x => prim(x) === i.id);
-      qs.forEach((x, j) => {
-        const p = goalProgress(q, x.gi), a = az + fan(qs.length, j, 0.3) + (qs.length > 1 ? 0 : 0.12), e2 = el + (j % 2 ? -0.2 : 0.06);
-        const N = qNodes[x.gi] = add({ k: 'q', p: sph(R3, a, e2), r: 3.8, label: x.g.text, c: i.c, ideal: i.id, ideals: all(x), done: p.n > 0 && p.d === p.n, prog: p, qid, az: a, el: e2 });
-        edges.push([from, N, i.c, i.id]); if (x.t.length > 1) shared.push(N);
-      });
-    });
-    const byParent = new Map();
-    WG.forEach(x => { const qn = qNodes[x.g.linkedGoal], par = qn && qn.ideal === prim(x) ? qn : iNode[prim(x)]; if (!byParent.has(par)) byParent.set(par, []); byParent.get(par).push(x); });
-    byParent.forEach((xs, par) => xs.forEach((x, j) => {
-      const N = add({ k: 'w', p: sph(R4, par.az + (j - (xs.length - 1) / 2) * 0.11, par.el + (j % 2 ? 0.13 : -0.07)), r: 2.6, label: x.g.text, c: par.c, ideal: par.ideal, ideals: all(x), done: !!x.g.done, qid, w: live });
-      edges.push([par.none ? center : par, N, par.c, par.ideal]); if (x.t.length > 1) shared.push(N);
-    }));
-    // a goal that serves more than one ideal: dashed threads to the others
-    shared.forEach(N => N.ideals.slice(1).forEach(id => { const I = iNode[id]; if (I) edges.push([I, N, I.c, id, true]); }));
-    // faint wireframe shells, like the reference: an icosahedron outside, a small one round the centre
-    const t = (1 + Math.sqrt(5)) / 2, V = [[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]];
-    const E = []; for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) { const d = Math.hypot(V[a][0]-V[b][0], V[a][1]-V[b][1], V[a][2]-V[b][2]); if (Math.abs(d - 2) < 0.01) E.push([a, b]); }
-    const shell = R => { const L = Math.hypot(1, t); return { v: V.map(p => p.map(c => c / L * R)), e: E }; };
-    const rings = [R1, R2, R3, R4].map(R => Array.from({ length: 96 }, (_, k) => sph(R, k / 96 * 2 * Math.PI, 0)));
-    const sh = shell(360); sh.v = sh.v.map(p => [p[0], p[1], p[2] * 0.6]);
-    return { nodes, edges, shells: [sh, shell(52)], rings, center };
+    const mine = (L, id) => L.filter(x => (x.t[0] || '') === id);
+    const dots = x => x.t.slice(1).map(find).filter(Boolean).map(i => `<i style="background:${i.c}" title="Also: ${esc(i.text || 'Untitled ideal')}"></i>`).join('');
+    // keep the last word and whatever follows it on one line
+    const tail = (s, end) => { if (!end) return esc(s); const k = s.lastIndexOf(' ') + 1; return `${esc(s.slice(0, k))}<span class="nb">${esc(s.slice(k))}${end}</span>`; };
+    const btn = (k, x, done, extra) => `<button type="button" data-web="${k}" class="${k === 'y' ? 'wb-g' : ''}${done ? ' done' : ''}">${tail(x.g.text.trim(), (extra || '') + dots(x))}</button>`;
+    const branch = i => {
+      const id = i ? i.id : '', ys = mine(YG, id), qs = mine(QG, id), ws = mine(WG, id), open = webOpen.has(id);
+      if (!i && !ys.length && !qs.length && !ws.length) return null;
+      const n = [qs.length && `${qs.length} this quarter`, ws.length && `${ws.length} this week`].filter(Boolean).join(', ');
+      const more = n ? `<button type="button" class="wb-more${ys.length ? '' : ' wb-g'}" data-webmore="${esc(id)}" aria-expanded="${open}">${open ? 'Show less' : n}</button>` : '';
+      const deep = open ? (qs.length ? `<h5>${W.qLabel(qid)}</h5>` + qs.map(x => { const p = goalProgress(q, x.gi); return btn('q', x, p.n > 0 && p.d === p.n, p.n ? `<small>${p.d} of ${p.n}</small>` : ''); }).join('') : '')
+        + (ws.length ? `<h5>Week ${live + 1}</h5>` + ws.map(x => btn('w', x, !!x.g.done)).join('') : '') : '';
+      const goals = ys.map(x => btn('y', x, !!x.g.done)).join('') + more + deep;
+      return { size: Math.max(2, ys.length + (n ? 1 : 0) + (open ? qs.length + ws.length + 2 : 0)),
+        html: `<div class="wb-branch${i ? '' : ' wb-loose'}" style="--ic:${i ? i.c : '#8b887e'}" data-c="${i ? i.c : '#8b887e'}">${i ? `<button type="button" class="wb-ideal" data-webideal="${esc(id)}">${esc(i.text || 'Untitled ideal')}</button>` : ''}${goals ? `<div class="wb-goals">${goals}</div>` : ''}</div>` };
+    };
+    // the split never depends on what is unfolded, so nothing jumps sides
+    const B = real.map(branch), base = real.map(i => Math.max(2, mine(YG, i.id).length + 1)), sum = a => a.reduce((s, v) => s + v, 0);
+    const loose = branch(null), lw = loose ? Math.max(2, mine(YG, '').length + 1) : 0;
+    let cut = Math.ceil(B.length / 2), bd = 1e9;
+    for (let k = 1; k <= B.length; k++) { const d = Math.abs(sum(base.slice(0, k)) - sum(base.slice(k)) - lw); if (d < bd) { bd = d; cut = k; } }
+    const L = B.slice(0, cut), R = B.slice(cut);
+    if (loose) R.push(loose);
+    const side = (c, a) => `<div class="wb-side ${c}">${a.map(b => b.html).join('')}</div>`;
+    return `<div class="idl-web" id="idlWeb"><svg aria-hidden="true"></svg><button type="button" class="idl-web-hide" data-webtoggle="off">Hide</button>
+      <div class="wb-map">${side('l', L)}<div class="wb-year">${y}</div>${side('r', R)}</div></div>`;
   }
   function mountWeb(host, y, qid, live){
     if (webStop) { webStop(); webStop = null; }
     const tg = host.querySelector('[data-webtoggle]');
     if (tg) tg.addEventListener('click', e => { e.stopPropagation(); try { localStorage.setItem(WEB_K, tg.dataset.webtoggle); } catch(_) {} render(); });
     const box = host.querySelector('#idlWeb'); if (!box) return;
-    const cv = box.querySelector('canvas'), ctx = cv.getContext('2d'), tip = box.querySelector('.idl-web-tip');
-    const G = buildWeb(y, qid, live);
+    const svg = box.querySelector('svg'), map = box.querySelector('.wb-map'), year = box.querySelector('.wb-year');
+    const left = box.querySelector('.wb-side.l'), right = box.querySelector('.wb-side.r');
+    function lines(){
+      const o = box.getBoundingClientRect(); if (!o.width) return;
+      const narrow = o.width < 640; box.classList.toggle('narrow', narrow);
+      if (narrow) map.insertBefore(year, left); else map.insertBefore(year, right);
+      const O = box.getBoundingClientRect(), at = el => { const r = el.getBoundingClientRect(); return { l: r.left - O.left, r: r.right - O.left, t: r.top - O.top, b: r.bottom - O.top, m: (r.top + r.bottom) / 2 - O.top }; };
+      const Y = at(year), out = [];
+      const curve = (x1, y1, x2, y2, c) => { const m = (x1 + x2) / 2; out.push(`<path stroke="${c}" d="M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}"/>`); };
+      const drop = (x, y1, x2, y2, c) => { const k = Math.min(12, x2 - x, y2 - y1); out.push(`<path stroke="${c}" d="M${x} ${y1}V${y2 - k}Q${x} ${y2} ${x + k} ${y2}H${x2}"/>`); };
+      box.querySelectorAll('.wb-branch').forEach(b => {
+        const c = b.dataset.c, isL = b.parentNode === left, hub = b.querySelector('.wb-ideal'), H = hub && at(hub), gs = [...b.querySelectorAll('.wb-g')].map(at);
+        if (narrow) {
+          const x = Y.l + 5, c0 = '#8b887e';
+          if (H) { drop(x, Y.b, H.l, H.m, c0); gs.forEach(g => drop(H.l + 14, H.b, g.l + 2, g.m, c)); }
+          else gs.forEach(g => drop(x, Y.b, g.l + 2, g.m, c0));
+        } else {
+          const yx = isL ? Y.l - 4 : Y.r + 4;
+          if (H) curve(yx, Y.m, isL ? H.r : H.l, H.m, c);
+          gs.forEach(g => curve(H ? (isL ? H.l : H.r) : yx, H ? H.m : Y.m, isL ? g.r : g.l, g.m, c));
+        }
+      });
+      svg.innerHTML = out.join('');
+    }
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const css = getComputedStyle(document.documentElement);
-    const sans = getComputedStyle(document.body).fontFamily || 'sans-serif';
-    const serif = (css.getPropertyValue('--font-display') || '').trim() || 'Georgia, serif';
-    const FOV = 1100;
-    let w = 0, h = 0, dpr = 1, sc = 1, kx = 1, hover = null, drag = null, raf = 0, alive = true;
-    function size(){ const r = box.getBoundingClientRect(); w = r.width; h = r.height; dpr = Math.min(2, window.devicePixelRatio || 1);
-      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); kx = Math.max(1, Math.min(1.75, w / h * 0.8)); sc = Math.min((w - (w < 500 ? 110 : 250)) / (2 * 312 * kx), (h - 70) / (2 * 312 + 20)); }
-    function P(p){
-      const ry = webRot.ry + 0.34 * Math.sin(webRot.t), rx = webRot.rx + 0.17 * Math.sin(webRot.t * 0.71 + 1);
-      const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
-      const x1 = p[0] * cy + p[2] * sy, z1 = -p[0] * sy + p[2] * cy;
-      const y2 = p[1] * cx - z1 * sx, z2 = p[1] * sx + z1 * cx;
-      const f = FOV / (FOV + z2);
-      return { x: w / 2 + x1 * kx * f * sc, y: h / 2 + 4 - y2 * f * sc, z: z2, f };
-    }
-    const depth = z => Math.max(0.35, Math.min(1, 0.78 - z / 520));
-    const hex = (c, a) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a.toFixed(3)})`; };
-    function draw(){
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-      const hl = hover ? (hover.k === 'i' ? hover.ideal : null) : null, hs = hover && hover.k !== 'i' && hover.k !== 'c' ? hover.ideals : null;
-      const on = o => hl ? (o.ideals || [o.ideal]).includes(hl) : hs ? (o === hover || (o.k === 'i' && hs.includes(o.ideal)) || (o.ideals || []).some(id => hs.includes(id))) : true;
-      const dim = o => on(o) ? 1 : 0.16;
-      ctx.lineWidth = 1;
-      G.shells.forEach(S => { const pv = S.v.map(P); S.e.forEach(([a, b]) => { const A = pv[a], B = pv[b];
-        ctx.strokeStyle = `rgba(232,230,223,${(0.05 * depth((A.z + B.z) / 2)).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); }); });
-      ctx.setLineDash([2, 5]);
-      G.rings.forEach(ring => { const pr = ring.map(P); for (let k = 0; k < pr.length; k++) { const A = pr[k], B = pr[(k + 1) % pr.length];
-        ctx.strokeStyle = `rgba(232,230,223,${(0.06 * depth(A.z)).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); } });
-      ctx.setLineDash([]);
-      G.nodes.forEach(n => { n.s = P(n.p); });
-      G.edges.map(e => ({ e, z: (e[0].s.z + e[1].s.z) / 2 })).sort((a, b) => b.z - a.z).forEach(({ e: [A, B, c, eid, dash], z }) => {
-        const lit = hl ? eid === hl : hs ? hs.includes(eid) && (on(B) || B === hover) : true, a = (B.k === 'w' ? 0.3 : dash ? 0.38 : 0.55) * depth(z) * (lit ? ((hl || hs) ? 1.5 : 1) : 0.16);
-        if (dash) ctx.setLineDash([3, 4]);
-        ctx.strokeStyle = hex(c, Math.min(1, a)); ctx.lineWidth = B.k === 'i' ? 1.4 : 1; ctx.beginPath(); ctx.moveTo(A.s.x, A.s.y); ctx.lineTo(B.s.x, B.s.y); ctx.stroke(); ctx.setLineDash([]);
-      });
-      const order = G.nodes.slice().sort((a, b) => b.s.z - a.s.z);
-      order.forEach(n => {
-        const s = n.s, r = n.r * s.f * Math.max(0.75, sc), a = depth(s.z) * (n.k === 'c' ? 1 : dim(n)) * (n === hover ? 1.4 : 1);
-        ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
-        if (n.k === 'c') { ctx.fillStyle = '#0e0e0d'; ctx.fill(); ctx.strokeStyle = hex(n.c, 0.9); ctx.lineWidth = 1.5; ctx.stroke(); }
-        else if (n.k === 'i' || n.k === 'w' || n.done) { ctx.fillStyle = hex(n.c, Math.min(1, a)); ctx.fill(); if (n.k === 'w' && !n.done) { ctx.fillStyle = 'rgba(12,12,11,.85)'; ctx.beginPath(); ctx.arc(s.x, s.y, r * 0.45, 0, Math.PI * 2); ctx.fill(); } }
-        else { ctx.fillStyle = 'rgba(12,12,11,.9)'; ctx.fill(); ctx.strokeStyle = hex(n.c, Math.min(1, a)); ctx.lineWidth = 1.4; if (n.k === 'q') ctx.setLineDash([2, 2]); ctx.stroke(); ctx.setLineDash([]);
-          if (n.k === 'q' && n.prog && n.prog.n) { ctx.beginPath(); ctx.arc(s.x, s.y, r + 2.5, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * n.prog.d / n.prog.n); ctx.strokeStyle = hex(n.c, Math.min(1, a * 0.9)); ctx.lineWidth = 1.2; ctx.stroke(); } }
-        if (n.k === 'i' && n === hover) { ctx.beginPath(); ctx.arc(s.x, s.y, r + 5, 0, Math.PI * 2); ctx.strokeStyle = hex(n.c, 0.35); ctx.lineWidth = 1; ctx.stroke(); }
-      });
-      // labels
-      ctx.textBaseline = 'middle';
-      const cS = G.center.s; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(226,183,92,.95)'; ctx.font = `${Math.round(15 * Math.max(0.8, sc))}px ${serif}`;
-      ctx.fillText(G.center.label, cS.x, cS.y - 21 * Math.max(0.8, sc));
-      order.forEach(n => {
-        if (n.k === 'c' || n.k === 'w') return;
-        const lit = (hl || hs) && on(n);
-        if (n.k === 'y' && (hl || hs) && !lit) return;
-        if (n.k === 'q' && !lit) return;
-        const s = n.s, right = s.x >= w / 2, r = n.r * s.f * Math.max(0.75, sc) + 7;
-        const a = (n.k === 'i' ? 0.95 : 0.8) * (n.k === 'i' ? Math.max(0.55, depth(s.z)) : depth(s.z)) * ((hl || hs) && !lit ? 0.22 : 1);
-        ctx.textAlign = right ? 'left' : 'right';
-        ctx.font = n.k === 'i' ? `600 ${w < 500 ? 12 : 13}px ${sans}` : `${w < 500 ? 10.5 : 11.5}px ${sans}`;
-        ctx.fillStyle = n.k === 'i' && !n.none ? `rgba(232,230,223,${a.toFixed(3)})` : `rgba(181,178,168,${a.toFixed(3)})`;
-        ctx.fillText(short(n.label, n.k === 'i' ? (w < 500 ? 18 : 26) : (w < 500 ? 16 : 24)), s.x + (right ? r : -r), s.y);
-      });
-    }
-    function frame(){
-      raf = 0; if (!alive) return;
-      if (!box.isConnected) { stop(); return; }
-      if (box.offsetParent === null) return; // view hidden: resumes on next render
-      if (!hover && !drag && !reduce && !document.hidden) webRot.t += 0.0045;
-      draw(); if (!reduce || drag) raf = requestAnimationFrame(frame);
-    }
-    const kick = () => { if (!raf && alive) raf = requestAnimationFrame(frame); };
-    function pick(ev){
-      const r = box.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
-      let best = null, bd = 1e9;
-      G.nodes.forEach(n => { if (!n.s || n.k === 'c') return; const d = Math.hypot(n.s.x - x, n.s.y - y), lim = n.r * n.s.f * Math.max(0.75, sc) + (n.k === 'w' ? 7 : 9);
-        if (d < lim && (d < bd || (best && n.s.z < best.s.z && d < lim))) { best = n; bd = d; } });
-      return best;
-    }
-    const KIND = { i: 'Ideal', y: y + ' goal', q: qid ? W.qLabel(qid) + ' goal' : 'Quarterly goal', w: 'Week ' + (live + 1) + ' goal' };
-    function showTip(n){
-      if (!n) { tip.hidden = true; box.classList.remove('pt'); return; }
-      let sub = KIND[n.k];
-      if (n.k === 'q' && n.prog) sub += n.prog.n ? ` · ${n.prog.d}/${n.prog.n} weekly goals done` : ' · no weekly goals linked';
-      else if (n.k !== 'i' && n.done) sub += ' · Done';
-      if (n.k !== 'i') { const nm = (n.ideals || []).map(find).filter(Boolean).map(i => short(i.text || 'Untitled ideal', 22)); if (nm.length) sub += ' · ' + nm.join(' + '); }
-      tip.innerHTML = `${esc(n.label)}<small>${esc(sub)}</small>`; tip.hidden = false;
-      const half = Math.min(120, tip.offsetWidth / 2 || 80);
-      tip.style.left = Math.max(half + 6, Math.min(w - half - 6, n.s.x)) + 'px'; tip.style.top = Math.max(50, n.s.y - n.r) + 'px';
-      box.classList.add('pt');
-    }
-    function open(n){
-      if (n.k === 'i') { const el = n.none ? document.querySelector('.idl-loose') : document.getElementById('idl-' + n.ideal); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); return; }
-      if (n.k === 'y') W.show('yeargoals');
-      else { if (n.qid && n.qid !== W.qid) W.switchQuarter(n.qid); if (n.k === 'w') W.openWeek(n.w); else W.show('vision'); }
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || b === tg) return; e.stopPropagation();
+      if (b.dataset.webmore !== undefined) { const id = b.dataset.webmore; webOpen.has(id) ? webOpen.delete(id) : webOpen.add(id); render(); const again = [...document.querySelectorAll('#idlWeb [data-webmore]')].find(x => x.dataset.webmore === id); if (again) again.focus({ preventScroll: true }); return; }
+      if (b.dataset.webideal) { const el = document.getElementById('idl-' + b.dataset.webideal); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); return; }
+      const k = b.dataset.web; if (!k) return;
+      if (k === 'y') W.show('yeargoals');
+      else { if (qid && qid !== W.qid) W.switchQuarter(qid); if (k === 'w') W.openWeek(live); else W.show('vision'); }
       const m = document.querySelector('#wy-panel .main'); if (m) m.scrollTop = 0;
-    }
-    const onDown = ev => { drag = { x: ev.clientX, y: ev.clientY, rx: webRot.rx, ry: webRot.ry, moved: false, id: ev.pointerId }; kick(); };
-    const onMove = ev => {
-      if (drag && drag.id === ev.pointerId) {
-        const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
-        if (!drag.moved && Math.hypot(dx, dy) > 4) { drag.moved = true; box.classList.add('drag'); try { box.setPointerCapture(ev.pointerId); } catch(_) {} hover = null; showTip(null); }
-        if (drag.moved) { webRot.ry = Math.max(-1.1, Math.min(1.1, drag.ry + dx * 0.006)); webRot.rx = Math.max(-0.9, Math.min(0.9, drag.rx - dy * 0.005)); draw(); }
-        return;
-      }
-      if (ev.pointerType === 'touch') return;
-      const n = pick(ev); if (n !== hover) { hover = n; showTip(n); draw(); kick(); }
-    };
-    const onUp = ev => {
-      if (!drag || drag.id !== ev.pointerId) return;
-      const moved = drag.moved; drag = null; box.classList.remove('drag');
-      if (!moved) { const n = pick(ev); if (n) { if (ev.pointerType === 'touch' && hover !== n) { hover = n; showTip(n); draw(); } else open(n); } else if (hover) { hover = null; showTip(null); } }
-      kick();
-    };
-    const onLeave = ev => { if (ev.pointerType !== 'touch' && !drag) { hover = null; showTip(null); kick(); } };
-    box.addEventListener('pointerdown', onDown); box.addEventListener('pointermove', onMove);
-    box.addEventListener('pointerup', onUp); box.addEventListener('pointercancel', () => { drag = null; box.classList.remove('drag'); });
-    box.addEventListener('pointerleave', onLeave);
-    const ro = window.ResizeObserver ? new ResizeObserver(() => { size(); draw(); }) : null; if (ro) ro.observe(box);
-    const vis = () => { if (!document.hidden) kick(); }; document.addEventListener('visibilitychange', vis);
-    function stop(){ alive = false; if (raf) cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); document.removeEventListener('visibilitychange', vis); }
-    webStop = stop;
-    size(); draw(); kick();
+    });
+    const ro = window.ResizeObserver ? new ResizeObserver(lines) : null; if (ro) ro.observe(box);
+    webStop = () => { if (ro) ro.disconnect(); };
+    lines(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (box.isConnected) lines(); });
   }
 
   // ── Yearly Goals page ──
