@@ -191,8 +191,8 @@ function render(){
  place();
  $('things').innerHTML=MN.map((m,i)=>`<div class="month" style="left:${mx[i]}px">${m}</div>`+(stops.some(s=>s.m==i+1)?'':`<button class="plus" data-add="${i+1}" style="left:${(mx[i]+mx[i+1])/2}px">Add to ${m}</button>`)).join('')+stops.map(s=>`<div class="lm" data-k="${esc(s.kind)}" style="left:${x(s)+22}px"><svg viewBox="0 0 200 210" aria-hidden="true">${(S[s.kind]||S.star)[1]}</svg></div>`).join('')
  +stops.map((s,i)=>`<button class="stop${i==cur?' on':''}${s.done?' done':''}" data-i="${i}" style="left:${x(s)}px"><i></i>${esc(s.title)}</button>`).join('');
- $('qs').innerHTML=Q.map((c,q)=>{const l=stops.map((s,i)=>[s,i]).filter(([s])=>Math.ceil(s.m/3)==q+1);
-  return `<section style="background:${mix(c[0],c[2],.35)}"><h3>${QN[q]}</h3>${focus[q+1]?`<p class="fo">${esc(focus[q+1])}</p>`:'<p>No focus written yet</p>'}${l.map(([s,i])=>`<button data-i="${i}" class="${i==cur?'on ':''}${s.done?'done':''}"><b>${esc(s.title)}</b></button>`).join('')}<button class="ed" data-q="${q+1}">${focus[q+1]?'Edit focus':'Write focus'}</button></section>`}).join('');
+ $('qs').innerHTML=Q.map((c,q)=>{
+  return `<section style="background:${mix(c[0],c[2],.35)}"><h3>${QN[q]}</h3>${focus[q+1]?`<p class="fo">${esc(focus[q+1])}</p>`:''}<button class="ed" data-q="${q+1}">${focus[q+1]?'Edit focus':'Write focus'}</button></section>`}).join('');
  $('loose').innerHTML=loose.length?`<h3>No month yet</h3><p>Tap one to give it a month.</p><div>${loose.map(s=>`<button data-l="${esc(s.id)}">${esc(s.title)}</button>`).join('')}</div>`:'';
  card();dress(!!raf);draw();
 }
