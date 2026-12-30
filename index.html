@@ -4463,6 +4463,15 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
 .idl-loose .idl-goal{cursor:default;}
 .idl-hint{font-size:12px;color:#7c796f;margin-top:10px;line-height:1.55;}
 
+/* ── Skill to develop this quarter ── */
+.sk-card{padding:16px 18px;}
+.sk-card .card-title{margin-bottom:10px;}
+.sk-top{display:flex;align-items:center;gap:10px;}
+.sk-name{flex:1;min-width:0;background:transparent;border:none;border-bottom:1px solid var(--border);outline:none;color:var(--text);font-family:var(--font-display);font-size:20px;padding:4px 0 6px;}
+.sk-name:focus{border-bottom-color:var(--border2);}
+.sk-how{width:100%;margin-top:10px;background:transparent;border:none;outline:none;resize:none;color:var(--text2,#c9c6bc);font-size:13px;font-family:var(--font-body);line-height:1.6;overflow:hidden;}
+.sk-card.has-ideal{border-left:2px solid color-mix(in srgb,var(--ic) 70%,transparent);}
+
 /* ── Lower-priority goals (quarter + month) ── */
 .lp-card{padding:16px 18px 14px;}
 .lp-hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;}
@@ -4732,7 +4741,24 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     host.querySelectorAll('.lp-text').forEach(fit);
     host.querySelectorAll('.lp-row').forEach((row, i) => paint(row, effOf(arr[i]).id));
   }
-  [['goalList', 'q'], ['monthGoalsList', 'm']].forEach(([id, k]) => { const el = $(id); if (el) new MutationObserver(() => renderLow(k)).observe(el, { childList: true }); });
+  // ── skill to develop this quarter: q.skill = { text, how, ideal?, also? } ──
+  function renderSkill(){
+    const vis = $('visionText'), card = vis && vis.closest('.card'); if (!card) return;
+    let host = $('wySkill');
+    if (!host) { host = document.createElement('div'); host.className = 'card sk-card'; host.id = 'wySkill'; card.after(host); }
+    const k = W.data.skill || {};
+    host.innerHTML = `<div class="card-title">Skill to develop this quarter</div>
+      <div class="sk-top"><input class="sk-name" data-skf="text" value="${esc(k.text || '')}" placeholder="e.g. Copywriting · Public speaking · Arabic" aria-label="Skill to develop"/>
+        ${chip(effOf(k), 'data-ik="sk"')}</div>
+      <textarea class="sk-how" data-skf="how" rows="1" placeholder="How you'll practise it, and what good looks like by the end of the 12 weeks" aria-label="How you'll practise it">${esc(k.how || '')}</textarea>`;
+    fit(host.querySelector('.sk-how'));
+    paint(host, effOf(k).id);
+  }
+  document.addEventListener('input', e => {
+    const f = e.target.dataset && e.target.dataset.skf; if (!f || !e.target.closest('#wySkill')) return;
+    const k = W.data.skill = W.data.skill || {}; k[f] = e.target.value; if (e.target.tagName === 'TEXTAREA') fit(e.target); W.save();
+  });
+  [['goalList', 'q'], ['monthGoalsList', 'm']].forEach(([id, k]) => { const el = $(id); if (el) new MutationObserver(() => { renderLow(k); if (k === 'q') renderSkill(); }).observe(el, { childList: true }); });
   document.addEventListener('input', e => {
     const ta = e.target.closest && e.target.closest('.lp-text'); if (!ta) return;
     const row = ta.closest('.lp-row'), g = lowArr(row.dataset.lk)[+row.dataset.li]; if (!g) return;
@@ -4783,6 +4809,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     const q = W.data;
     if (ctx.ik === 'q') return (q.goals || [])[ctx.i] || null;
     if (ctx.ik === 'lq') return (q.goalsLow || [])[ctx.i] || null;
+    if (ctx.ik === 'sk') return (q.skill = q.skill || {});
     if (ctx.ik === 'lm') return ((q.months[ctx.mi] || {}).goalsLow || [])[ctx.i] || null;
     if (ctx.ik === 'm') return (q.months[ctx.mi] && q.months[ctx.mi].goals[ctx.gi]) || null;
     if (ctx.ik === 'w') return (q.weeks[ctx.w] && q.weeks[ctx.w].goals[ctx.g]) || null;
