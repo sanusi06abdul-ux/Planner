@@ -4382,6 +4382,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
 .ideal-chip{--ic:#77746a;display:inline-flex;align-items:center;gap:6px;max-width:170px;font-size:10.5px;font-weight:600;padding:2px 9px 2px 7px;border-radius:999px;border:1px solid transparent;background:color-mix(in srgb,var(--ic) 15%,transparent);color:var(--ic);cursor:pointer;font-family:var(--font-body);white-space:nowrap;flex-shrink:0;line-height:1.5;transition:filter .15s;}
 .ideal-chip:hover{filter:brightness(1.18);}
 .ideal-chip i{width:7px;height:7px;border-radius:50%;background:var(--ic);flex-shrink:0;}
+.ideal-chip i.more{margin-left:-4px;box-shadow:0 0 0 1.5px #1a1a17;}
+.ideal-chip.dot.multi i.more{margin-left:-4px;}
 .ideal-chip span{overflow:hidden;text-overflow:ellipsis;}
 .ideal-chip.inherited{background:transparent;border-color:color-mix(in srgb,var(--ic) 50%,transparent);border-style:dashed;}
 .ideal-chip.none{background:transparent;border:1px dashed var(--border2);font-weight:500;}
@@ -4474,6 +4476,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
 .idl-web-legend .l1{width:8px;height:8px;}
 .idl-web-legend .l2{width:7px;height:7px;border-style:dashed;}
 .idl-web-legend .l3{width:5px;height:5px;background:#b5b2a8;}
+.idl-web-legend .l4{width:14px;height:0;border-radius:0;border-width:1px 0 0;border-style:dashed;}
 .idl-web-hint{position:absolute;left:14px;top:12px;font-size:11px;color:#6c695f;pointer-events:none;}
 .idl-web-hide,.idl-web-show{background:none;border:1px solid var(--border);color:#8b887e;border-radius:8px;padding:4px 10px;font-size:11.5px;cursor:pointer;font-family:inherit;}
 .idl-web-hide{position:absolute;top:10px;right:10px;}
@@ -4614,21 +4617,28 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
   function nextQid(qid){ const ids = W.qIds(), i = ids.indexOf(qid); return i >= 0 && i < ids.length - 1 ? ids[i + 1] : null; }
   const fmtDay = s => new Date(s).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
-  // which ideal a weekly goal serves: its own, else its quarterly goal's, else its monthly goal's
+  // every ideal a goal serves: g.ideal is the first (its colour), g.also holds any others
+  const ids = o => o ? [...new Set([o.ideal, ...(Array.isArray(o.also) ? o.also : [])])].filter(id => id && find(id)) : [];
+  const serves = (o, id) => ids(o).includes(id);
+  const effOf = o => { const a = ids(o); return { id: a[0] || null, ids: a }; };
+  // which ideals a weekly goal serves: its own, else its quarterly goal's, else its monthly goal's
   function wgIdeal(q, wi, g){
-    if (g.ideal && find(g.ideal)) return { id: g.ideal };
+    let a = ids(g); if (a.length) return { id: a[0], ids: a };
     const qg = typeof g.linkedGoal === 'number' ? (q.goals || [])[g.linkedGoal] : null;
-    if (qg && qg.ideal && find(qg.ideal)) return { id: qg.ideal, from: 'quarterly goal' };
+    a = ids(qg); if (a.length) return { id: a[0], ids: a, from: 'quarterly goal' };
     const mi = Math.min(2, Math.floor(wi / 4)), mg = typeof g.linkedMonthGoal === 'number' && q.months && q.months[mi] ? q.months[mi].goals[g.linkedMonthGoal] : null;
-    if (mg && mg.ideal && find(mg.ideal)) return { id: mg.ideal, from: 'monthly goal' };
-    return { id: null };
+    a = ids(mg); if (a.length) return { id: a[0], ids: a, from: 'monthly goal' };
+    return { id: null, ids: [] };
   }
 
   function chip(eff, attrs, dot){
-    const i = find(eff.id);
+    const all = (eff.ids || (eff.id ? [eff.id] : [])).map(find).filter(Boolean), i = all[0];
     if (!i) return `<button type="button" class="ideal-chip none${dot ? ' dot' : ''}" ${attrs} title="Link to one of your ideals" aria-label="Link to an ideal"><i></i>${dot ? '' : '<span>Ideal</span>'}</button>`;
-    const tip = (eff.from ? 'Ideal (from its ' + eff.from + '): ' : 'Ideal: ') + (i.text || 'Untitled ideal');
-    return `<button type="button" class="ideal-chip${eff.from ? ' inherited' : ''}${dot ? ' dot' : ''}" style="--ic:${i.c}" ${attrs} title="${esc(tip)}" aria-label="${esc(tip)}"><i></i>${dot ? '' : `<span>${esc(short(i.text || 'Untitled'))}</span>`}</button>`;
+    const names = all.map(x => x.text || 'Untitled ideal').join(' + ');
+    const tip = (eff.from ? (all.length > 1 ? 'Ideals' : 'Ideal') + ' (from its ' + eff.from + '): ' : (all.length > 1 ? 'Ideals: ' : 'Ideal: ')) + names;
+    const dots = (dot ? all.slice(0, 2) : all).map((x, k) => `<i style="--ic:${x.c}"${k ? ' class="more"' : ''}></i>`).join('');
+    const more = all.length > 1 ? ` +${all.length - 1}` : '';
+    return `<button type="button" class="ideal-chip${eff.from ? ' inherited' : ''}${dot ? ' dot' : ''}${all.length > 1 ? ' multi' : ''}" style="--ic:${i.c}" ${attrs} title="${esc(tip)}" aria-label="${esc(tip)}">${dots}${dot ? '' : `<span>${esc(short(i.text || 'Untitled', all.length > 1 ? 14 : 18))}${more}</span>`}</button>`;
   }
   const paint = (row, id) => { const i = find(id); row.classList.toggle('has-ideal', !!i); if (i) row.style.setProperty('--ic', i.c); else row.style.removeProperty('--ic'); };
 
@@ -4639,8 +4649,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
       const ta = row.querySelector('.goal-input'); if (!ta) return;
       const i = +ta.dataset.i, g = (q.goals || [])[i]; if (!g) return;
       row.querySelector('.ideal-chip')?.remove();
-      ta.insertAdjacentHTML('afterend', chip({ id: g.ideal }, `data-ik="q" data-i="${i}"`));
-      paint(row, g.ideal);
+      ta.insertAdjacentHTML('afterend', chip(effOf(g), `data-ik="q" data-i="${i}"`));
+      paint(row, effOf(g).id);
     });
   }
   function decorW(){
@@ -4660,8 +4670,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
       const ch = row.querySelector('.mg-check'); if (!ch) return;
       const mi = +ch.dataset.mi, gi = +ch.dataset.gi, g = q.months && q.months[mi] && q.months[mi].goals[gi]; if (!g) return;
       row.querySelector('.ideal-chip')?.remove();
-      const st = row.querySelector('.mg-status'); if (st) st.insertAdjacentHTML('beforebegin', chip({ id: g.ideal }, `data-ik="m" data-mi="${mi}" data-gi="${gi}"`));
-      paint(row, g.ideal);
+      const st = row.querySelector('.mg-status'); if (st) st.insertAdjacentHTML('beforebegin', chip(effOf(g), `data-ik="m" data-mi="${mi}" data-gi="${gi}"`));
+      paint(row, effOf(g).id);
     });
   }
   function decorB(){
@@ -4672,8 +4682,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
         const b = arr[bi]; if (!b) return;
         el.querySelector('.ideal-chip')?.remove();
         const host = el.firstElementChild || el;
-        host.insertAdjacentHTML('beforeend', chip({ id: b.ideal }, `data-ik="b" data-w="${w}" data-day="${day}" data-bi="${bi}"`, true));
-        paint(el, b.ideal);
+        host.insertAdjacentHTML('beforeend', chip(effOf(b), `data-ik="b" data-w="${w}" data-day="${day}" data-bi="${bi}"`, true));
+        paint(el, effOf(b).id);
       });
     });
   }
@@ -4682,20 +4692,16 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
 
   // ── the picker ──
   let pick = null;
-  function closePicker(){ if (pick) { pick.el.remove(); pick = null; } }
+  function closePicker(){ if (pick && pick.hold) return; if (pick) { pick.el.remove(); pick = null; } }
   function openPicker(btn){
     closePicker();
     const d = btn.dataset, ctx = { ik: d.ik, i: +d.i, w: +d.w, g: +d.g, mi: +d.mi, gi: +d.gi, day: d.day, bi: +d.bi, y: +d.y };
     const q = W.data, y = d.y ? +d.y : yearOfQ(W.qid), ideals = list(y);
-    const cur = ctx.ik === 'y' ? (ygoals(y)[ctx.i] || {}).ideal
-      : ctx.ik === 'q' ? (q.goals[ctx.i] || {}).ideal
-      : ctx.ik === 'm' ? ((q.months[ctx.mi] || { goals: [] }).goals[ctx.gi] || {}).ideal
-      : ctx.ik === 'w' ? ((q.weeks[ctx.w] || { goals: [] }).goals[ctx.g] || {}).ideal
-      : (((q.weeks[ctx.w] || {}).days || {})[ctx.day] || [])[ctx.bi]?.ideal;
+    const cur = ids(target(ctx));
     const el = document.createElement('div'); el.className = 'ideal-picker'; el.setAttribute('role', 'menu');
-    el.innerHTML = `<h6>Serves which ${y} ideal?</h6>` +
-      (ideals.length ? ideals.map(i => `<button type="button" role="menuitem" data-pick="${i.id}" class="${cur === i.id ? 'sel' : ''}" style="--ic:${i.c}"><i></i><span>${esc(i.text || 'Untitled ideal')}</span></button>`).join('')
-        + `<button type="button" role="menuitem" data-pick="" class="${!cur ? 'sel' : ''}"><i></i><span>No ideal</span></button>`
+    el.innerHTML = `<h6>Serves which ${y} ideals?</h6>` +
+      (ideals.length ? ideals.map(i => `<button type="button" role="menuitemcheckbox" aria-checked="${cur.includes(i.id)}" data-pick="${i.id}" class="${cur.includes(i.id) ? 'sel' : ''}" style="--ic:${i.c}"><i></i><span>${esc(i.text || 'Untitled ideal')}</span></button>`).join('')
+        + `<button type="button" role="menuitem" data-pick="" class="${!cur.length ? 'sel' : ''}"><i></i><span>No ideal</span></button>`
         : `<p>You haven't written your ${y} ideals yet. They're the few things you want this year to be about.</p>`) +
       `<div class="ip-foot"><button type="button" data-pick="__manage">${ideals.length ? 'Edit ideals…' : 'Write my ' + y + ' ideals →'}</button></div>`;
     document.body.appendChild(el);
@@ -4706,16 +4712,24 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     pick = { el, ctx, y };
     el.querySelector('button')?.focus({ preventScroll: true });
   }
+  function target(ctx){
+    if (ctx.ik === 'y') return ygoals(ctx.y)[ctx.i] || null;
+    const q = W.data;
+    if (ctx.ik === 'q') return (q.goals || [])[ctx.i] || null;
+    if (ctx.ik === 'm') return (q.months[ctx.mi] && q.months[ctx.mi].goals[ctx.gi]) || null;
+    if (ctx.ik === 'w') return (q.weeks[ctx.w] && q.weeks[ctx.w].goals[ctx.g]) || null;
+    return ((q.weeks[ctx.w] || {}).days || {})[ctx.day]?.[ctx.bi] || null;
+  }
+  // id '' clears; otherwise toggles that ideal on or off. Returns the ideals now set.
   function setIdeal(ctx, id){
-    if (ctx.ik === 'y') { const g = ygoals(ctx.y)[ctx.i]; if (!g) return; if (id) g.ideal = id; else delete g.ideal; save(); W.show(W.curView); return; }
-    const q = W.data; let o = null;
-    if (ctx.ik === 'q') o = q.goals[ctx.i];
-    else if (ctx.ik === 'm') o = q.months[ctx.mi] && q.months[ctx.mi].goals[ctx.gi];
-    else if (ctx.ik === 'w') o = q.weeks[ctx.w] && q.weeks[ctx.w].goals[ctx.g];
-    else if (ctx.ik === 'b') o = ((q.weeks[ctx.w] || {}).days || {})[ctx.day]?.[ctx.bi];
-    if (!o) return;
-    if (id) o.ideal = id; else delete o.ideal;
-    W.save(); W.show(W.curView);
+    const o = target(ctx); if (!o) return [];
+    let a = ids(o);
+    if (!id) a = []; else a = a.includes(id) ? a.filter(x => x !== id) : [...a, id];
+    if (a.length) o.ideal = a[0]; else delete o.ideal;
+    if (a.length > 1) o.also = a.slice(1); else delete o.also;
+    if (ctx.ik === 'y') save(); else W.save();
+    W.show(W.curView);
+    return a;
   }
   document.addEventListener('click', e => {
     const c = e.target.closest('.ideal-chip');
@@ -4723,9 +4737,12 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     const p = e.target.closest('.ideal-picker [data-pick]');
     if (p) {
       e.preventDefault(); e.stopPropagation();
-      const v = p.dataset.pick, ctx = pick.ctx, y = pick.y; closePicker();
-      if (v === '__manage') { viewYear = y; W.show('ideals'); return; }
-      setIdeal(ctx, v); return;
+      const v = p.dataset.pick, ctx = pick.ctx, y = pick.y;
+      if (v === '__manage') { closePicker(); viewYear = y; W.show('ideals'); return; }
+      if (!v) { closePicker(); setIdeal(ctx, ''); return; }
+      pick.hold = true; let now; try { now = setIdeal(ctx, v); } finally { setTimeout(() => { if (pick) pick.hold = false; }, 250); }
+      if (pick) pick.el.querySelectorAll('[data-pick]').forEach(b => { const on = b.dataset.pick === '' ? !now.length : now.includes(b.dataset.pick); if (b.dataset.pick !== '__manage') { b.classList.toggle('sel', on); b.setAttribute('aria-checked', on); } });
+      return;
     }
     if (pick && !e.target.closest('.ideal-picker')) closePicker();
   }, true);
@@ -4746,8 +4763,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
   function weekCounts(q, w){
     const out = {}; const wk = q.weeks[w]; if (!wk) return out;
     const add = (id, done) => { if (!id) return; const o = out[id] || (out[id] = { n: 0, d: 0 }); o.n++; if (done) o.d++; };
-    (wk.goals || []).forEach(g => add(wgIdeal(q, w, g).id, g.done));
-    Object.values(wk.days || {}).forEach(arr => (arr || []).forEach(b => { if (b.ideal && find(b.ideal)) add(b.ideal, b.done); }));
+    (wk.goals || []).forEach(g => wgIdeal(q, w, g).ids.forEach(id => add(id, g.done)));
+    Object.values(wk.days || {}).forEach(arr => (arr || []).forEach(b => ids(b).forEach(id => add(id, b.done))));
     return out;
   }
 
@@ -4837,7 +4854,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
       return;
     }
     el.innerHTML = `<div class="ov-ideals-h"><div>${y} ideals → this quarter</div><button type="button" data-goideal="">Edit ideals</button></div><div class="ov-ideals">` +
-      ideals.map(i => { const gs = (q.goals || []).filter(g => g.ideal === i.id && (g.text || '').trim());
+      ideals.map(i => { const gs = (q.goals || []).filter(g => serves(g, i.id) && (g.text || '').trim());
         return `<div class="ov-ideal" style="--ic:${i.c}" data-goideal="${i.id}"><h4>${esc(i.text || 'Untitled ideal')}</h4><ul>${gs.length ? gs.map(g => `<li>${esc(g.text)}</li>`).join('') : `<li class="none">No quarterly goal yet</li>`}</ul></div>`; }).join('') + '</div>';
   }
 
@@ -4861,16 +4878,16 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     const live = q === W.data ? (W.liveWeekIdx() >= 0 ? W.liveWeekIdx() : W.curWeek) : 0;
     const prevIdeals = list(y - 1);
     const body = ideals.map(i => {
-      const qg = q ? (q.goals || []).map((g, gi) => ({ g, gi })).filter(x => x.g.ideal === i.id) : [];
-      const mg = q ? (q.months || []).flatMap((m, mi) => (m.goals || []).map((g, gi) => ({ g, mi, gi })).filter(x => x.g.ideal === i.id)) : [];
-      const wg = q && q.weeks[live] ? (q.weeks[live].goals || []).map((g, gi) => ({ g, gi })).filter(x => wgIdeal(q, live, x.g).id === i.id) : [];
+      const qg = q ? (q.goals || []).map((g, gi) => ({ g, gi })).filter(x => serves(x.g, i.id)) : [];
+      const mg = q ? (q.months || []).flatMap((m, mi) => (m.goals || []).map((g, gi) => ({ g, mi, gi })).filter(x => serves(x.g, i.id))) : [];
+      const wg = q && q.weeks[live] ? (q.weeks[live].goals || []).map((g, gi) => ({ g, gi })).filter(x => wgIdeal(q, live, x.g).ids.includes(i.id)) : [];
       const c = q ? (weekCounts(q, live)[i.id] || { n: 0, d: 0 }) : { n: 0, d: 0 };
       return `<div class="idl-card" id="idl-${i.id}" style="--ic:${i.c}" data-id="${i.id}">
         <div class="idl-top"><span class="sort-handle" data-sort="idl" title="Drag to reorder" aria-label="Drag to reorder">⋮⋮</span>
           <input class="idl-name" data-f="text" value="${esc(i.text)}" placeholder="e.g. A man of deen · Strong and healthy · Financially free" aria-label="Ideal"/>
           <button type="button" class="idl-del" data-del="${i.id}">Remove</button></div>
         <textarea class="idl-note" data-f="note" rows="1" placeholder="What does living this look like day to day?" aria-label="What living this ideal looks like">${esc(i.note)}</textarea>
-        ${(() => { const yg = ygoals(y).map((g, gi) => ({ g, gi })).filter(x => x.g.ideal === i.id);
+        ${(() => { const yg = ygoals(y).map((g, gi) => ({ g, gi })).filter(x => serves(x.g, i.id));
           return `<div class="idl-sec"><h5>${y} goals</h5>${yg.length ? yg.map(x => `<div class="idl-goal" data-open="yeargoals"><button type="button" class="idl-tick${x.g.done ? ' on' : ''}" data-ytick="${y}:${x.gi}" aria-label="Mark done">✓</button><span class="t${x.g.done ? ' done' : ''}">${esc(x.g.text || 'Untitled goal')}</span></div>`).join('')
             : `<div class="idl-empty">No ${y} goal for this ideal yet.</div>`}</div>`; })()}
         ${q ? `<div class="idl-score"><span><b>${qg.length}</b>${qg.length === 1 ? 'quarterly goal' : 'quarterly goals'}</span><span><b>${mg.length}</b>monthly</span><span><b>${c.d}/${c.n}</b>done this week</span></div>
@@ -4882,7 +4899,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
           : `<div class="idl-empty">Nothing this week serves it yet.</div>`}</div>
         <div class="idl-actions"><button type="button" class="idl-btn" data-addq="${i.id}" data-q="${qid}">+ Quarterly goal</button><button type="button" class="idl-btn" data-addw="${i.id}" data-q="${qid}" data-w="${live}">+ Goal for week ${live + 1}</button></div>` : ''}
       </div>`; }).join('');
-    const loose = q && ideals.length ? (q.goals || []).map((g, gi) => ({ g, gi })).filter(x => (x.g.text || '').trim() && !find(x.g.ideal)) : [];
+    const loose = q && ideals.length ? (q.goals || []).map((g, gi) => ({ g, gi })).filter(x => (x.g.text || '').trim() && !ids(x.g).length) : [];
     host.innerHTML = `<div class="idl-wrap">
       <div class="idl-head"><div class="idl-title">Your <em>${y}</em> ideals</div>
         <div class="idl-years">${years.map(v => `<button type="button" data-year="${v}" class="${v === y ? 'on' : ''}">${v}</button>`).join('')}</div></div>
@@ -4910,44 +4927,52 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     return `<div class="idl-web" id="idlWeb"><canvas aria-label="Web of your ${y} ideals and the goals linked to them" role="img"></canvas>
       <div class="idl-web-hint">Drag to turn · click a goal to open it</div>
       <div class="idl-web-tip" hidden></div>
-      <div class="idl-web-legend"><span><i class="l0"></i>Ideal</span><span><i class="l1"></i>${y} goal</span>${qid ? `<span><i class="l2"></i>${W.qLabel(qid)} goal</span><span><i class="l3"></i>Week ${live + 1} goal</span>` : ''}</div>
+      <div class="idl-web-legend"><span><i class="l0"></i>Ideal</span><span><i class="l1"></i>${y} goal</span>${qid ? `<span><i class="l2"></i>${W.qLabel(qid)} goal</span><span><i class="l3"></i>Week ${live + 1} goal</span>` : ''}<span><i class="l4"></i>Several ideals</span></div>
       <button type="button" class="idl-web-hide" data-webtoggle="off">Hide</button></div>`;
   }
   function buildWeb(y, qid, live){
     const R1 = 112, R2 = 196, R3 = 258, R4 = 312;
-    const ideals = list(y), n = ideals.length, q = qid ? W.all.quarters[qid] : null;
+    const q = qid ? W.all.quarters[qid] : null, real = list(y), inYear = new Set(real.map(i => i.id));
+    const tied = a => a.filter(id => inYear.has(id));
+    const txt = x => (x.g.text || '').trim();
+    const YG = ygoals(y).map((g, gi) => ({ g, gi, t: tied(ids(g)) })).filter(txt);
+    const QG = q ? (q.goals || []).map((g, gi) => ({ g, gi, t: tied(ids(g)) })).filter(txt) : [];
+    const wk = q && q.weeks[live];
+    const WG = wk ? (wk.goals || []).map((g, gi) => ({ g, gi, t: tied(wgIdeal(q, live, g).ids) })).filter(txt) : [];
+    const NONE = { id: '__none', text: 'Not tied to an ideal', c: '#8b887e', none: true };
+    const ideals = [YG, QG, WG].some(L => L.some(x => !x.t.length)) ? [...real, NONE] : real.slice(), n = ideals.length;
+    const prim = x => x.t[0] || '__none', all = x => x.t.length ? x.t : ['__none'];
     const nodes = [], edges = [];
     const KX = 1, sph = (R, az, el) => [R * KX * Math.cos(az), R * Math.sin(az), el * 180];
     const add = o => (nodes.push(o), o);
     const center = add({ k: 'c', p: [0, 0, 0], r: 9, label: String(y), c: '#e2b75c' });
     const span = Math.min(1.25, (2 * Math.PI / Math.max(n, 1)) * 0.78);
     const fan = (m, j, max) => m > 1 ? (j - (m - 1) / 2) * Math.min(max, span / (m - 1)) : 0;
+    const iNode = {}, qNodes = {}, shared = [];
     ideals.forEach((i, k) => {
       const az = 2 * Math.PI * k / n - Math.PI / 2, el = n > 2 ? (k % 2 ? 0.22 : -0.22) : 0;
-      const I = add({ k: 'i', p: sph(R1, az, el), r: 6.5, label: i.text || 'Untitled ideal', c: i.c, ideal: i.id, az, el });
-      edges.push([center, I, i.c]);
-      const yg = ygoals(y).map((g, gi) => ({ g, gi })).filter(x => x.g.ideal === i.id);
-      yg.forEach((x, j) => {
-        const N = add({ k: 'y', p: sph(R2, az + fan(yg.length, j, 0.34), el + (j % 2 ? 0.16 : -0.1)), r: 4.6, label: x.g.text || 'Untitled goal', c: i.c, ideal: i.id, done: !!x.g.done });
-        edges.push([I, N, i.c]);
+      const I = iNode[i.id] = add({ k: 'i', p: sph(i.none ? R1 * 0.92 : R1, az, el), r: i.none ? 4.6 : 6.5, label: i.text || 'Untitled ideal', c: i.c, ideal: i.id, ideals: [i.id], none: !!i.none, az, el });
+      edges.push([center, I, i.c, i.id, !!i.none]);
+      const ys = YG.filter(x => prim(x) === i.id);
+      ys.forEach((x, j) => {
+        const N = add({ k: 'y', p: sph(R2, az + fan(ys.length, j, 0.34), el + (j % 2 ? 0.16 : -0.1)), r: 4.6, label: x.g.text, c: i.c, ideal: i.id, ideals: all(x), done: !!x.g.done });
+        edges.push([I, N, i.c, i.id]); if (x.t.length > 1) shared.push(N);
       });
-      if (!q) return;
-      const qg = (q.goals || []).map((g, gi) => ({ g, gi })).filter(x => x.g.ideal === i.id && (x.g.text || '').trim());
-      const qNodes = {};
-      qg.forEach((x, j) => {
-        const p = goalProgress(q, x.gi), a = az + fan(qg.length, j, 0.3) + (qg.length > 1 ? 0 : 0.12);
-        const N = add({ k: 'q', p: sph(R3, a, el + (j % 2 ? -0.2 : 0.06)), r: 3.8, label: x.g.text, c: i.c, ideal: i.id, done: p.n > 0 && p.d === p.n, prog: p, qid, az: a, el: el + (j % 2 ? -0.2 : 0.06) });
-        edges.push([I, N, i.c]); qNodes[x.gi] = N;
+      const qs = QG.filter(x => prim(x) === i.id);
+      qs.forEach((x, j) => {
+        const p = goalProgress(q, x.gi), a = az + fan(qs.length, j, 0.3) + (qs.length > 1 ? 0 : 0.12), e2 = el + (j % 2 ? -0.2 : 0.06);
+        const N = qNodes[x.gi] = add({ k: 'q', p: sph(R3, a, e2), r: 3.8, label: x.g.text, c: i.c, ideal: i.id, ideals: all(x), done: p.n > 0 && p.d === p.n, prog: p, qid, az: a, el: e2 });
+        edges.push([I, N, i.c, i.id]); if (x.t.length > 1) shared.push(N);
       });
-      const wk = q.weeks[live];
-      const wg = wk ? (wk.goals || []).map((g, gi) => ({ g, gi })).filter(x => (x.g.text || '').trim() && wgIdeal(q, live, x.g).id === i.id) : [];
-      const byParent = new Map();
-      wg.forEach(x => { const par = qNodes[x.g.linkedGoal] || I; if (!byParent.has(par)) byParent.set(par, []); byParent.get(par).push(x); });
-      byParent.forEach((xs, par) => xs.forEach((x, j) => {
-        const N = add({ k: 'w', p: sph(R4, par.az + (j - (xs.length - 1) / 2) * 0.11, par.el + (j % 2 ? 0.13 : -0.07)), r: 2.6, label: x.g.text, c: i.c, ideal: i.id, done: !!x.g.done, qid, w: live });
-        edges.push([par, N, i.c]);
-      }));
     });
+    const byParent = new Map();
+    WG.forEach(x => { const qn = qNodes[x.g.linkedGoal], par = qn && qn.ideal === prim(x) ? qn : iNode[prim(x)]; if (!byParent.has(par)) byParent.set(par, []); byParent.get(par).push(x); });
+    byParent.forEach((xs, par) => xs.forEach((x, j) => {
+      const N = add({ k: 'w', p: sph(R4, par.az + (j - (xs.length - 1) / 2) * 0.11, par.el + (j % 2 ? 0.13 : -0.07)), r: 2.6, label: x.g.text, c: par.c, ideal: par.ideal, ideals: all(x), done: !!x.g.done, qid, w: live });
+      edges.push([par, N, par.c, par.ideal]); if (x.t.length > 1) shared.push(N);
+    }));
+    // a goal that serves more than one ideal: dashed threads to the others
+    shared.forEach(N => N.ideals.slice(1).forEach(id => { const I = iNode[id]; if (I) edges.push([I, N, I.c, id, true]); }));
     // faint wireframe shells, like the reference: an icosahedron outside, a small one round the centre
     const t = (1 + Math.sqrt(5)) / 2, V = [[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]];
     const E = []; for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) { const d = Math.hypot(V[a][0]-V[b][0], V[a][1]-V[b][1], V[a][2]-V[b][2]); if (Math.abs(d - 2) < 0.01) E.push([a, b]); }
@@ -4983,7 +5008,9 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     const hex = (c, a) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a.toFixed(3)})`; };
     function draw(){
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-      const hl = hover && hover.ideal ? hover.ideal : null, dim = o => hl && o.ideal !== hl ? 0.16 : 1;
+      const hl = hover ? (hover.k === 'i' ? hover.ideal : null) : null, hs = hover && hover.k !== 'i' && hover.k !== 'c' ? hover.ideals : null;
+      const on = o => hl ? (o.ideals || [o.ideal]).includes(hl) : hs ? (o === hover || (o.k === 'i' && hs.includes(o.ideal)) || (o.ideals || []).some(id => hs.includes(id))) : true;
+      const dim = o => on(o) ? 1 : 0.16;
       ctx.lineWidth = 1;
       G.shells.forEach(S => { const pv = S.v.map(P); S.e.forEach(([a, b]) => { const A = pv[a], B = pv[b];
         ctx.strokeStyle = `rgba(232,230,223,${(0.05 * depth((A.z + B.z) / 2)).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); }); });
@@ -4992,9 +5019,10 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
         ctx.strokeStyle = `rgba(232,230,223,${(0.06 * depth(A.z)).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); } });
       ctx.setLineDash([]);
       G.nodes.forEach(n => { n.s = P(n.p); });
-      G.edges.map(e => ({ e, z: (e[0].s.z + e[1].s.z) / 2 })).sort((a, b) => b.z - a.z).forEach(({ e: [A, B, c], z }) => {
-        const o = B.ideal || A.ideal, a = (B.k === 'w' ? 0.3 : 0.55) * depth(z) * (hl && o !== hl ? 0.16 : 1) * (hl && o === hl ? 1.5 : 1);
-        ctx.strokeStyle = hex(c, Math.min(1, a)); ctx.lineWidth = B.k === 'i' ? 1.4 : 1; ctx.beginPath(); ctx.moveTo(A.s.x, A.s.y); ctx.lineTo(B.s.x, B.s.y); ctx.stroke();
+      G.edges.map(e => ({ e, z: (e[0].s.z + e[1].s.z) / 2 })).sort((a, b) => b.z - a.z).forEach(({ e: [A, B, c, eid, dash], z }) => {
+        const lit = hl ? eid === hl : hs ? hs.includes(eid) && (on(B) || B === hover) : true, a = (B.k === 'w' ? 0.3 : dash ? 0.38 : 0.55) * depth(z) * (lit ? ((hl || hs) ? 1.5 : 1) : 0.16);
+        if (dash) ctx.setLineDash([3, 4]);
+        ctx.strokeStyle = hex(c, Math.min(1, a)); ctx.lineWidth = B.k === 'i' ? 1.4 : 1; ctx.beginPath(); ctx.moveTo(A.s.x, A.s.y); ctx.lineTo(B.s.x, B.s.y); ctx.stroke(); ctx.setLineDash([]);
       });
       const order = G.nodes.slice().sort((a, b) => b.s.z - a.s.z);
       order.forEach(n => {
@@ -5012,14 +5040,14 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
       ctx.fillText(G.center.label, cS.x, cS.y - 21 * Math.max(0.8, sc));
       order.forEach(n => {
         if (n.k === 'c' || n.k === 'w') return;
-        const lit = hl && n.ideal === hl;
-        if (n.k === 'y' && hl && !lit) return;
+        const lit = (hl || hs) && on(n);
+        if (n.k === 'y' && (hl || hs) && !lit) return;
         if (n.k === 'q' && !lit) return;
         const s = n.s, right = s.x >= w / 2, r = n.r * s.f * Math.max(0.75, sc) + 7;
-        const a = (n.k === 'i' ? 0.95 : 0.8) * (n.k === 'i' ? Math.max(0.55, depth(s.z)) : depth(s.z)) * (hl && !lit ? 0.22 : 1);
+        const a = (n.k === 'i' ? 0.95 : 0.8) * (n.k === 'i' ? Math.max(0.55, depth(s.z)) : depth(s.z)) * ((hl || hs) && !lit ? 0.22 : 1);
         ctx.textAlign = right ? 'left' : 'right';
         ctx.font = n.k === 'i' ? `600 ${w < 500 ? 12 : 13}px ${sans}` : `${w < 500 ? 10.5 : 11.5}px ${sans}`;
-        ctx.fillStyle = n.k === 'i' ? `rgba(232,230,223,${a.toFixed(3)})` : `rgba(181,178,168,${a.toFixed(3)})`;
+        ctx.fillStyle = n.k === 'i' && !n.none ? `rgba(232,230,223,${a.toFixed(3)})` : `rgba(181,178,168,${a.toFixed(3)})`;
         ctx.fillText(short(n.label, n.k === 'i' ? (w < 500 ? 18 : 26) : (w < 500 ? 16 : 24)), s.x + (right ? r : -r), s.y);
       });
     }
@@ -5041,17 +5069,18 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     const KIND = { i: 'Ideal', y: y + ' goal', q: qid ? W.qLabel(qid) + ' goal' : 'Quarterly goal', w: 'Week ' + (live + 1) + ' goal' };
     function showTip(n){
       if (!n) { tip.hidden = true; box.classList.remove('pt'); return; }
+      if (n.none) { tip.innerHTML = `Not tied to an ideal<small>Goals with no ideal tag yet</small>`; tip.hidden = false; tip.style.left = Math.max(90, Math.min(w - 90, n.s.x)) + 'px'; tip.style.top = Math.max(50, n.s.y - n.r) + 'px'; box.classList.add('pt'); return; }
       let sub = KIND[n.k];
       if (n.k === 'q' && n.prog) sub += n.prog.n ? ` · ${n.prog.d}/${n.prog.n} weekly goals done` : ' · no weekly goals linked';
       else if (n.k !== 'i' && n.done) sub += ' · Done';
-      if (n.k !== 'i') { const i = find(n.ideal); if (i) sub += ' · ' + short(i.text || 'Untitled ideal', 24); }
+      if (n.k !== 'i') { const nm = (n.ideals || []).map(find).filter(Boolean).map(i => short(i.text || 'Untitled ideal', 22)); sub += ' · ' + (nm.length ? nm.join(' + ') : 'no ideal'); }
       tip.innerHTML = `${esc(n.label)}<small>${esc(sub)}</small>`; tip.hidden = false;
       const half = Math.min(120, tip.offsetWidth / 2 || 80);
       tip.style.left = Math.max(half + 6, Math.min(w - half - 6, n.s.x)) + 'px'; tip.style.top = Math.max(50, n.s.y - n.r) + 'px';
       box.classList.add('pt');
     }
     function open(n){
-      if (n.k === 'i') { const el = document.getElementById('idl-' + n.ideal); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); return; }
+      if (n.k === 'i') { const el = n.none ? document.querySelector('.idl-loose') : document.getElementById('idl-' + n.ideal); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); return; }
       if (n.k === 'y') W.show('yeargoals');
       else { if (n.qid && n.qid !== W.qid) W.switchQuarter(n.qid); if (n.k === 'w') W.openWeek(n.w); else W.show('vision'); }
       const m = document.querySelector('#wy-panel .main'); if (m) m.scrollTop = 0;
@@ -5099,7 +5128,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
           <span class="sort-handle" data-sort="yg" title="Drag to reorder" aria-label="Drag to reorder">⋮⋮</span>
           <button type="button" class="idl-tick${g.done ? ' on' : ''}" data-ygtick="${gi}" aria-label="Mark done">✓</button>
           <textarea class="yg-text${g.done ? ' done' : ''}" rows="1" data-gi="${gi}" placeholder="A goal for ${y}…" aria-label="Yearly goal">${esc(g.text)}</textarea>
-          ${chip({ id: g.ideal }, `data-ik="y" data-y="${y}" data-i="${gi}"`)}
+          ${chip(effOf(g), `data-ik="y" data-y="${y}" data-i="${gi}"`)}
           <button type="button" class="yg-del" data-ygdel="${gi}" aria-label="Delete goal">×</button></div>`; }).join('')}</div>
       <button type="button" class="idl-add" data-addyg="1">+ Add a ${y} goal</button>
       ${!hasIdeals ? `<p class="idl-hint" style="text-align:center">Write your ${y} ideals on the <a href="#" data-goideal="" style="color:var(--amber)">Ideals</a> page to tag goals with them.</p>` : ''}
