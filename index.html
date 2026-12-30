@@ -4939,7 +4939,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     const QG = q ? (q.goals || []).map((g, gi) => ({ g, gi, t: tied(ids(g)) })).filter(txt) : [];
     const wk = q && q.weeks[live];
     const WG = wk ? (wk.goals || []).map((g, gi) => ({ g, gi, t: tied(wgIdeal(q, live, g).ids) })).filter(txt) : [];
-    const NONE = { id: '__none', text: 'Not tied to an ideal', c: '#8b887e', none: true };
+    const NONE = { id: '__none', c: '#8b887e', none: true };
     const ideals = [YG, QG, WG].some(L => L.some(x => !x.t.length)) ? [...real, NONE] : real.slice(), n = ideals.length;
     const prim = x => x.t[0] || '__none', all = x => x.t.length ? x.t : ['__none'];
     const nodes = [], edges = [];
@@ -4951,25 +4951,27 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     const iNode = {}, qNodes = {}, shared = [];
     ideals.forEach((i, k) => {
       const az = 2 * Math.PI * k / n - Math.PI / 2, el = n > 2 ? (k % 2 ? 0.22 : -0.22) : 0;
-      const I = iNode[i.id] = add({ k: 'i', p: sph(i.none ? R1 * 0.92 : R1, az, el), r: i.none ? 4.6 : 6.5, label: i.text || 'Untitled ideal', c: i.c, ideal: i.id, ideals: [i.id], none: !!i.none, az, el });
-      edges.push([center, I, i.c, i.id, !!i.none]);
+      // goals with no ideal hang straight off the year, with no hub or label of their own
+      const I = iNode[i.id] = i.none ? { az, el, c: i.c, ideal: i.id, none: true } : add({ k: 'i', p: sph(R1, az, el), r: 6.5, label: i.text || 'Untitled ideal', c: i.c, ideal: i.id, ideals: [i.id], az, el });
+      const from = I.none ? center : I;
+      if (!I.none) edges.push([center, I, i.c, i.id]);
       const ys = YG.filter(x => prim(x) === i.id);
       ys.forEach((x, j) => {
         const N = add({ k: 'y', p: sph(R2, az + fan(ys.length, j, 0.34), el + (j % 2 ? 0.16 : -0.1)), r: 4.6, label: x.g.text, c: i.c, ideal: i.id, ideals: all(x), done: !!x.g.done });
-        edges.push([I, N, i.c, i.id]); if (x.t.length > 1) shared.push(N);
+        edges.push([from, N, i.c, i.id]); if (x.t.length > 1) shared.push(N);
       });
       const qs = QG.filter(x => prim(x) === i.id);
       qs.forEach((x, j) => {
         const p = goalProgress(q, x.gi), a = az + fan(qs.length, j, 0.3) + (qs.length > 1 ? 0 : 0.12), e2 = el + (j % 2 ? -0.2 : 0.06);
         const N = qNodes[x.gi] = add({ k: 'q', p: sph(R3, a, e2), r: 3.8, label: x.g.text, c: i.c, ideal: i.id, ideals: all(x), done: p.n > 0 && p.d === p.n, prog: p, qid, az: a, el: e2 });
-        edges.push([I, N, i.c, i.id]); if (x.t.length > 1) shared.push(N);
+        edges.push([from, N, i.c, i.id]); if (x.t.length > 1) shared.push(N);
       });
     });
     const byParent = new Map();
     WG.forEach(x => { const qn = qNodes[x.g.linkedGoal], par = qn && qn.ideal === prim(x) ? qn : iNode[prim(x)]; if (!byParent.has(par)) byParent.set(par, []); byParent.get(par).push(x); });
     byParent.forEach((xs, par) => xs.forEach((x, j) => {
       const N = add({ k: 'w', p: sph(R4, par.az + (j - (xs.length - 1) / 2) * 0.11, par.el + (j % 2 ? 0.13 : -0.07)), r: 2.6, label: x.g.text, c: par.c, ideal: par.ideal, ideals: all(x), done: !!x.g.done, qid, w: live });
-      edges.push([par, N, par.c, par.ideal]); if (x.t.length > 1) shared.push(N);
+      edges.push([par.none ? center : par, N, par.c, par.ideal]); if (x.t.length > 1) shared.push(N);
     }));
     // a goal that serves more than one ideal: dashed threads to the others
     shared.forEach(N => N.ideals.slice(1).forEach(id => { const I = iNode[id]; if (I) edges.push([I, N, I.c, id, true]); }));
@@ -5069,11 +5071,10 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
     const KIND = { i: 'Ideal', y: y + ' goal', q: qid ? W.qLabel(qid) + ' goal' : 'Quarterly goal', w: 'Week ' + (live + 1) + ' goal' };
     function showTip(n){
       if (!n) { tip.hidden = true; box.classList.remove('pt'); return; }
-      if (n.none) { tip.innerHTML = `Not tied to an ideal<small>Goals with no ideal tag yet</small>`; tip.hidden = false; tip.style.left = Math.max(90, Math.min(w - 90, n.s.x)) + 'px'; tip.style.top = Math.max(50, n.s.y - n.r) + 'px'; box.classList.add('pt'); return; }
       let sub = KIND[n.k];
       if (n.k === 'q' && n.prog) sub += n.prog.n ? ` · ${n.prog.d}/${n.prog.n} weekly goals done` : ' · no weekly goals linked';
       else if (n.k !== 'i' && n.done) sub += ' · Done';
-      if (n.k !== 'i') { const nm = (n.ideals || []).map(find).filter(Boolean).map(i => short(i.text || 'Untitled ideal', 22)); sub += ' · ' + (nm.length ? nm.join(' + ') : 'no ideal'); }
+      if (n.k !== 'i') { const nm = (n.ideals || []).map(find).filter(Boolean).map(i => short(i.text || 'Untitled ideal', 22)); if (nm.length) sub += ' · ' + nm.join(' + '); }
       tip.innerHTML = `${esc(n.label)}<small>${esc(sub)}</small>`; tip.hidden = false;
       const half = Math.min(120, tip.offsetWidth / 2 || 80);
       tip.style.left = Math.max(half + 6, Math.min(w - half - 6, n.s.x)) + 'px'; tip.style.top = Math.max(50, n.s.y - n.r) + 'px';
