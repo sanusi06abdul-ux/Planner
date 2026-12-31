@@ -915,6 +915,7 @@ tr:hover .measure-del{opacity:1;}
   <button class="nav-item" data-view="ideals"><span class="nav-icon">★</span> Ideals</button>
   <button class="nav-item" data-view="visiondoc"><span class="nav-icon">▤</span> Vision &amp; Anti-Vision</button>
   <button class="nav-item" data-view="levers"><span class="nav-icon">△</span> Levers &amp; Lessons</button>
+  <button class="nav-item" data-view="levertrack"><span class="nav-icon">✓</span> Lever Tracker</button>
   <button class="nav-item" data-view="roadmap"><span class="nav-icon">➜</span> Roadmap</button>
   <button class="nav-item" data-view="yeargoals"><span class="nav-icon">◉</span> Yearly Goals</button>
   <button class="nav-item" data-view="yearreview"><span class="nav-icon">◐</span> Year Review</button>
@@ -947,6 +948,7 @@ tr:hover .measure-del{opacity:1;}
   <!-- VISION & ANTI-VISION (a document, filled in by its script at the end) -->
   <div id="view-visiondoc" style="display:none;"></div>
   <div id="view-levers" style="display:none;"></div>
+  <div id="view-levertrack" style="display:none;"></div>
   <div id="view-yeargoals" style="display:none;"></div>
   <div id="view-yearreview" style="display:none;"></div>
 
@@ -2468,7 +2470,7 @@ document.addEventListener('click', function(e) {
 const _origShowView = showView;
 showView = function(v) {
   ensureMonths();
-  ['overview','vision','week','monthly','ideals','visiondoc','levers','roadmap','yeargoals','yearreview'].forEach(id => {
+  ['overview','vision','week','monthly','ideals','visiondoc','levers','levertrack','roadmap','yeargoals','yearreview'].forEach(id => {
     const el = document.getElementById('view-'+id); if(el) el.style.display='none';
   });
   curView = v;
@@ -2483,6 +2485,7 @@ showView = function(v) {
     const m = document.querySelector('#wy-panel .main'); if (m) m.scrollTop = 0;
   }
   else if ((v==='visiondoc' || v==='levers') && window.renderDoc) { window.renderDoc(v); const m = document.querySelector('#wy-panel .main'); if (m) m.scrollTop = 0; }
+  else if (v==='levertrack' && window.renderLeverTrack) { window.renderLeverTrack(); const m = document.querySelector('#wy-panel .main'); if (m) m.scrollTop = 0; }
   else if (v==='yeargoals' && window.renderYearGoals) window.renderYearGoals();
   else if (v==='yearreview' && window.renderYearReview) window.renderYearReview();
   buildSidebar();
@@ -3441,7 +3444,7 @@ function doGet(e) {
   document.getElementById('bkImport').onclick = () => file.click();
   document.getElementById('bkCover').onclick = e => { e.stopPropagation(); menu.classList.remove('open'); if (window.plannerCover) window.plannerCover.show(); };
   // Copies this device kept just before sync replaced them
-  const NAMES = { planner_habit_v1: 'Habit of the month', planner_cover_v1: 'Cover picture', powerlist_v2: 'Power List', '12wy_multi_2026': '12 Week Year', planner_deadlines_v1: 'Deadlines', planner_visiondoc_v1: 'Vision & Anti-Vision', planner_levers_v1: 'Levers & Lessons', planner_inspo_v1: 'Inspiration', planner_gcal_v1: 'Calendar settings' };
+  const NAMES = { planner_habit_v1: 'Habit of the month', planner_cover_v1: 'Cover picture', powerlist_v2: 'Power List', '12wy_multi_2026': '12 Week Year', planner_deadlines_v1: 'Deadlines', planner_visiondoc_v1: 'Vision & Anti-Vision', planner_levers_v1: 'Levers & Lessons', planner_levertrack_v1: 'Lever Tracker', planner_inspo_v1: 'Inspiration', planner_gcal_v1: 'Calendar settings' };
   document.getElementById('bkPrev').onclick = e => {
     e.stopPropagation();
     const prev = window.plannerSync && window.plannerSync.previous ? window.plannerSync.previous() : {};
@@ -4640,6 +4643,53 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
 .ry-grid .reflect-input{overflow:hidden;}
 @media (max-width:760px){.ry-quarters{grid-template-columns:repeat(2,minmax(0,1fr));}.ry-grid{grid-template-columns:1fr;}.ry-word{flex-direction:column;align-items:flex-start;gap:4px;}.ry-word input{max-width:none;width:100%;}}
 
+/* ── Lever Tracker ── */
+.lt-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;}
+.lt-seg{display:inline-flex;border:1px solid var(--border2);border-radius:9px;overflow:hidden;flex-shrink:0;}
+.lt-seg button{background:none;border:0;color:var(--text2);font:500 12.5px var(--font-body);padding:8px 13px;cursor:pointer;}
+.lt-seg button+button{border-left:1px solid var(--border2);}
+.lt-seg button.on{background:var(--amber-dim);color:var(--amber);}
+.lt-btn{background:none;border:1px solid var(--border2);border-radius:9px;color:var(--text2);font:500 12.5px var(--font-body);padding:8px 13px;cursor:pointer;}
+.lt-btn:hover{color:var(--amber);border-color:var(--amber);}.lt-btn:disabled{opacity:.3;cursor:default;color:var(--text2);border-color:var(--border2);}
+.lt-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin:14px 0;}
+.lt-day{background:var(--surface);border:1px solid var(--border);border-radius:11px;color:var(--text2);font:500 12px var(--font-body);padding:9px 4px;cursor:pointer;text-align:center;}
+.lt-day b{display:block;font:400 19px var(--font-display);color:var(--text);margin:2px 0;}
+.lt-day small{font-size:11.5px;color:#98958a;}
+.lt-day.on{border-color:var(--amber);background:var(--amber-dim2);}.lt-day.today{color:var(--amber);}.lt-day:disabled{opacity:.35;cursor:default;}
+.lt-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:14px;}
+.lt-box h3{font:400 21px var(--font-display);color:var(--text);margin:0;}
+.lt-box h3+.lt-n,.lt-n{font-size:13px;color:var(--text2);}
+.lt-cols{columns:2;column-gap:28px;margin-top:14px;}
+.lt-grp{break-inside:avoid;margin-bottom:14px;}
+.lt-grp h5{font:600 12px var(--font-body);color:#98958a;margin:0 0 3px;}
+.lt-tick{display:flex;align-items:flex-start;gap:11px;width:100%;text-align:left;background:none;border:0;border-radius:8px;color:var(--text);font:400 14px/1.45 var(--font-body);padding:8px 6px;cursor:pointer;}
+.lt-tick:hover{background:var(--surface2);}.lt-tick:disabled{opacity:.4;cursor:default;}
+.lt-tick i{flex:0 0 20px;height:20px;border:1.5px solid #55534b;border-radius:5px;font:700 12px/17px var(--font-body);text-align:center;color:transparent;}
+.lt-tick[aria-pressed=true] i{background:var(--green);border-color:var(--green);color:#fff;}
+.lt-meas{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;border-top:1px solid var(--border);padding-top:14px;margin-top:4px;font-size:13.5px;color:var(--text2);}
+.lt-meas label{display:flex;align-items:center;gap:8px;}
+.lt-meas input{width:62px;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font:500 14px var(--font-body);padding:7px 8px;text-align:center;}
+.lt-meas input:focus,.lt-set input:focus{border-color:var(--amber);}
+.lt-meas b{color:var(--text);font-weight:600;}
+.lt-charts{display:grid;grid-template-columns:3fr 2fr;gap:22px;margin-top:16px;}
+.lt-charts>div{min-width:0;position:relative;}
+.lt-ct{font-size:12.5px;color:var(--text2);margin-bottom:4px;}.lt-ct i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;}
+.lt-charts svg{display:block;width:100%;height:auto;overflow:visible;}
+.lt-charts svg text{fill:#98958a;font:11px var(--font-body);}
+.lt-tip{position:absolute;pointer-events:none;background:#26261f;border:1px solid #3a3a34;border-radius:8px;color:var(--text);font-size:12px;line-height:1.5;padding:7px 10px;white-space:nowrap;z-index:5;}
+.lt-r{margin:14px 0 0;font-size:14px;line-height:1.6;color:var(--text2);}.lt-r b{color:var(--text);font-weight:600;}
+.lt-tw{overflow-x:auto;margin-top:18px;}
+.lt-tb{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;}
+.lt-tb th{font-weight:600;font-size:12px;color:#98958a;text-align:right;padding:6px 8px;border-bottom:1px solid var(--border2);white-space:nowrap;}
+.lt-tb td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--border);color:var(--text2);white-space:nowrap;}
+.lt-tb th:first-child,.lt-tb td:first-child{text-align:left;padding-left:0;white-space:normal;color:var(--text);}
+.lt-tb td b{color:var(--text);font-weight:600;}
+.lt-set{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);}
+.lt-set>div:first-child{flex:1;min-width:0;}
+.lt-set input{width:100%;background:none;border:0;border-bottom:1px solid transparent;color:var(--text);font:400 14px var(--font-body);padding:3px 0;outline:none;}
+.lt-set small{display:block;color:#98958a;font-size:12px;line-height:1.4;}
+@media (max-width:760px){.lt-tb th:nth-child(3),.lt-tb td:nth-child(3),.lt-tb th:nth-child(4),.lt-tb td:nth-child(4){display:none;}.lt-cols{columns:1;}.lt-charts{grid-template-columns:1fr;}.lt-days{gap:4px;}.lt-box{padding:16px 14px;}.lt-set{flex-wrap:wrap;}.lt-set>div:first-child{flex:1 1 100%;}.lt-tick{padding:10px 4px;}.lt-meas input,.lt-set input{font-size:16px;}}
+
 /* ── Yearly Goals page ── */
 .yg-count{font-size:12px;color:#8b887e;margin:-4px 0 12px;}
 .yg-row{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;transition:border-color .15s;}
@@ -5525,6 +5575,175 @@ function plannerDoc(view, K, BLANK){
 }
 plannerDoc('visiondoc', 'planner_visiondoc_v1', { title: 'Vision & Anti-Vision', sub: '', sections: [{ h: 'Vision', items: [''] }, { h: 'Anti-Vision', items: [''] }] });
 plannerDoc('levers', 'planner_levers_v1', { title: 'Levers & Lessons', sections: [{ items: [''] }] });
+</script>
+
+<script>
+// ═══ LEVER TRACKER ═══ tick off the lines on the Levers & Lessons page, then compare them with execution.
+// planner_levertrack_v1 = { items: [{ id, src, h, name, f: 'd'|'w'|'off' }], days: { 'YYYY-MM-DD': rec }, weeks: { mondayISO: rec } }   (synced)
+//   rec = { a: [ids tracked at the time], t: { id: 1 }, plan?, done?, deep? }   so a lever added later never counts as missed before
+(function(){
+  const K = 'planner_levertrack_v1', DOC = 'planner_levers_v1', W = window.WY, host = document.getElementById('view-levertrack'); if (!host || !W) return;
+  const C1 = '#4f8fd0', C2 = '#c08f35', MIN = { day: 10, week: 6 }, SIDE = { day: 5, week: 3 };
+  const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e) { return null; } };
+  const load = () => { const v = read(K) || {}; return { items: v.items || [], days: v.days || {}, weeks: v.weeks || {} }; };
+  let S = load(), setup = false, by = 'day', meas = 'exec', sel = null, lastToday = '';
+  const edit = fn => { S = load(); fn(S); localStorage.setItem(K, JSON.stringify(S)); };
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const add = (s, n) => { const d = D(s); d.setDate(d.getDate() + n); return iso(d); };
+  const today = () => iso(new Date()), monday = s => add(s, -((D(s).getDay() + 6) % 7));
+  const lab = (s, o) => D(s).toLocaleDateString('en-GB', o || { day: 'numeric', month: 'short' });
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+
+  // ── the lines on the Levers page, and the tracked item each belongs to ──
+  function lines(){ const d = read(DOC), out = []; ((d && d.sections) || []).forEach(s => (s.items || []).forEach(i => { const t = (i && i.in) || i; if (typeof t === 'string' && t.trim()) out.push({ h: s.h || '', t }); })); return out; }
+  const words = t => new Set(t.toLowerCase().match(/[a-z0-9']{3,}/g) || []);
+  const alike = (a, b) => { const A = words(a), B = words(b); let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / Math.max(1, A.size + B.size - n); };
+  // every line with its item; a reworded line keeps its history by matching the closest one
+  function linked(){
+    const L = lines(), free = new Set(S.items), rows = L.map(l => { const it = [...free].find(i => i.src === l.t); if (it) free.delete(it); return { ...l, it }; });
+    rows.filter(r => !r.it).forEach(r => { let best = null, b = .5; free.forEach(i => { const v = alike(i.src, r.t); if (v >= b) { b = v; best = i; } }); if (best) { free.delete(best); r.it = best; } });
+    return { rows, gone: [...free] };
+  }
+  const active = f => { const { rows } = linked(); return rows.filter(r => r.it && r.it.f === f).map(r => ({ id: r.it.id, name: r.it.name || r.t, h: r.h, t: r.t })); };
+
+  // ── numbers ──
+  const recDone = r => (r.a || []).filter(id => r.t && r.t[id]).length;
+  const execOf = r => r && r.plan > 0 && r.done != null ? Math.min(100, Math.round(100 * r.done / r.plan)) : null;
+  const scores = () => { const m = {}; W.qIds().forEach(q => { const s = iso(new Date(W.all.quarters[q].startDate)); W.quarterWeekScores(q).forEach((v, i) => { if (v !== null) m[monday(add(s, i * 7))] = v; }); }); return m; };
+  function points(){   // one per day or week: x = % of levers done, y = the chosen measure, has(id) = done / not / unknown
+    const t = today();
+    if (by === 'day') return Array.from({ length: 366 }, (_, i) => add(t, i - 365)).map(k => { const r = S.days[k]; return { k, live: k === t, x: r && (r.a || []).length ? 100 * recDone(r) / r.a.length : null, y: !r ? null : meas === 'exec' ? execOf(r) : r.deep ?? null, has: id => r && (r.a || []).includes(id) ? !!(r.t && r.t[id]) : null }; });
+    const sc = scores(), now = monday(t);
+    return Array.from({ length: 53 }, (_, i) => add(now, (i - 52) * 7)).map(k => {
+      const ds = Array.from({ length: 7 }, (_, i) => S.days[add(k, i)]).filter(r => r && (r.a || []).length), w = S.weeks[k], all = [...ds, ...(w && (w.a || []).length ? [w] : [])];
+      const deep = ds.map(r => r.deep).filter(v => v != null), n = all.reduce((s, r) => s + r.a.length, 0);
+      return { k, live: k === now, x: n && (ds.length >= 3 || w) ? 100 * all.reduce((s, r) => s + recDone(r), 0) / n : null, y: meas === 'exec' ? sc[k] ?? null : deep.length ? mean(deep) : null,
+        has: id => { if (w && (w.a || []).includes(id)) return !!(w.t && w.t[id]); const r = ds.filter(x => x.a.includes(id)); return r.length >= 3 ? r.filter(x => x.t && x.t[id]).length >= r.length / 2 : null; } };
+    });
+  }
+  function corr(p){
+    const n = p.length; if (n < 4) return null; const mx = mean(p.map(q => q.x)), my = mean(p.map(q => q.y)); let a = 0, b = 0, c = 0;
+    p.forEach(q => { a += (q.x - mx) * (q.y - my); b += (q.x - mx) ** 2; c += (q.y - my) ** 2; }); if (b < 1e-9 || c < 1e-9) return null;
+    const r = Math.max(-.9999, Math.min(.9999, a / Math.sqrt(b * c))), z = Math.atanh(r), e = 1.96 / Math.sqrt(n - 3);
+    return { r, lo: Math.tanh(z - e), hi: Math.tanh(z + e), m: a / b, c: my - a / b * mx };
+  }
+  function split(p, id){
+    const A = p.filter(q => q.has(id) === true).map(q => q.y), B = p.filter(q => q.has(id) === false).map(q => q.y), o = { a: A.length, b: B.length, ma: A.length ? mean(A) : null, mb: B.length ? mean(B) : null };
+    if (A.length >= SIDE[by] && B.length >= SIDE[by]) {
+      const v = (x, m) => x.reduce((s, q) => s + (q - m) ** 2, 0) / (x.length - 1), va = v(A, o.ma) / A.length, vb = v(B, o.mb) / B.length, se = Math.sqrt(va + vb);
+      const df = se ? (va + vb) ** 2 / (va ** 2 / (A.length - 1) + vb ** 2 / (B.length - 1)) : 1; o.d = o.ma - o.mb; o.clear = se > 0 && Math.abs(o.d) > (1.96 + 2.6 / df + 3 / df ** 2) * se;
+    }
+    return o;
+  }
+
+  // ── drawing ──
+  const yLab = () => meas === 'exec' ? 'Execution' : 'Deep work', fy = v => meas === 'exec' ? Math.round(v) + '%' : (Math.round(v * 10) / 10) + 'h';
+  const yMax = p => meas === 'exec' ? 100 : Math.max(4, Math.ceil(Math.max(0, ...p.map(q => q.y ?? 0)) / 2) * 2);
+  function line(p, key, col, max, f){
+    const w = 520, h = 118, l = 34, r = 8, t = 8, b = 20, X = i => l + i * (w - l - r) / Math.max(1, p.length - 1), Y = v => t + (1 - v / max) * (h - t - b); let d = '', pen = false;
+    p.forEach((q, i) => { if (q[key] === null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(q[key]).toFixed(1); pen = true; });
+    const ticks = [0, Math.floor((p.length - 1) / 2), p.length - 1];
+    return `<svg viewBox="0 0 ${w} ${h}" data-line="${key}" role="img" aria-label="${key === 'x' ? 'Levers done' : yLab()} over time">${[0, max / 2, max].map(v => `<line x1="${l}" x2="${w - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a2a25"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end">${f(v)}</text>`).join('')}
+      ${ticks.map((i, n) => `<text x="${X(i)}" y="${h - 3}" text-anchor="${['start', 'middle', 'end'][n]}">${lab(p[i].k)}</text>`).join('')}<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      ${p.map((q, i) => q[key] === null ? '' : `<circle cx="${X(i)}" cy="${Y(q[key])}" r="${p.length > 20 ? 2.5 : 4}" fill="${col}"/>`).join('')}<line class="lt-x" y1="${t}" y2="${h - b}" stroke="#77746a" visibility="hidden"/></svg>`;
+  }
+  function scatter(p, c, max){
+    const w = 330, h = 250, l = 36, r = 8, t = 8, b = 34, X = v => l + v / 100 * (w - l - r), Y = v => t + (1 - v / max) * (h - t - b); let fit = '';
+    if (c) { const xs = p.map(q => q.x), a = Math.min(...xs), z = Math.max(...xs); const cl = v => Math.max(0, Math.min(max, v)); fit = `<line x1="${X(a)}" x2="${X(z)}" y1="${Y(cl(c.m * a + c.c))}" y2="${Y(cl(c.m * z + c.c))}" stroke="#98958a" stroke-width="2" stroke-dasharray="5 5"/>`; }
+    return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${yLab()} against levers done">${[0, max / 2, max].map(v => `<line x1="${l}" x2="${w - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a2a25"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end">${fy(v)}</text>`).join('')}
+      ${[0, 50, 100].map((v, i) => `<text x="${X(v)}" y="${h - b + 15}" text-anchor="${['start', 'middle', 'end'][i]}">${v}%</text>`).join('')}<text x="${(l + w - r) / 2}" y="${h - 3}" text-anchor="middle">Levers done</text>${fit}
+      ${p.map(q => `<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="4.5" fill="${C2}" stroke="#161614" stroke-width="2"/><circle cx="${X(q.x)}" cy="${Y(q.y)}" r="12" fill="transparent" data-tip="${esc(tip(q))}"/>`).join('')}</svg>`;
+  }
+  const when = q => by === 'day' ? lab(q.k, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Week of ' + lab(q.k) + (q.live ? ' (so far)' : '');
+  const tip = q => when(q) + '\nLevers done: ' + (q.x === null ? 'not logged' : Math.round(q.x) + '%') + '\n' + yLab() + ': ' + (q.y === null ? 'not logged' : fy(q.y));
+
+  function trends(){
+    const all = points(), full = all.filter(q => q.x !== null && q.y !== null && !q.live), show = all.slice(by === 'day' ? -30 : -13), max = yMax(show), c = full.length >= MIN[by] ? corr(full) : null, unit = by === 'day' ? 'days' : 'weeks';
+    const need = MIN[by] - full.length, what = meas === 'exec' ? 'execution' : 'deep work';
+    const verdict = need > 0 ? `<b>${full.length} of ${MIN[by]} ${unit}</b> finished with both levers and ${what} logged. The correlation shows once there are ${MIN[by]}.`
+      : !c ? 'The numbers have not varied enough yet to compare.'
+      : `<b>r = ${c.r.toFixed(2)}</b> over ${full.length} ${unit} (95% range ${c.lo.toFixed(2)} to ${c.hi.toFixed(2)}). ${c.lo > 0 ? `${by === 'day' ? 'Days' : 'Weeks'} with more levers done had higher ${what}.` : c.hi < 0 ? `${by === 'day' ? 'Days' : 'Weeks'} with more levers done had lower ${what}.` : 'No clear link yet, because the range includes zero.'}`;
+    const its = [...active('d'), ...(by === 'week' ? active('w') : [])], yp = all.filter(q => q.y !== null && !q.live), rows = its.map(i => ({ ...i, s: split(yp, i.id) })).sort((a, b) => (b.s.d ?? -1e9) - (a.s.d ?? -1e9) || (b.s.a + b.s.b) - (a.s.a + a.s.b));
+    const sg = v => { v = meas === 'exec' ? Math.round(v) : Math.round(v * 10) / 10; return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + (meas === 'exec' ? ' pts' : 'h'); };
+    return `<div class="lt-box"><div class="lt-bar"><h3>Levers and performance</h3><div class="lt-bar">
+        <div class="lt-seg" role="group" aria-label="Compare by">${[['day', 'By day'], ['week', 'By week']].map(([v, l]) => `<button type="button" data-by="${v}" aria-pressed="${by === v}" class="${by === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div class="lt-seg" role="group" aria-label="Performance measure">${[['exec', 'Execution'], ['deep', 'Deep work']].map(([v, l]) => `<button type="button" data-meas="${v}" aria-pressed="${meas === v}" class="${meas === v ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
+      <p class="lt-r">${verdict}</p>
+      <div class="lt-charts"><div data-lines><div class="lt-ct"><i style="background:${C1}"></i>Levers done</div>${line(show, 'x', C1, 100, v => v + '%')}<div class="lt-ct" style="margin-top:12px"><i style="background:${C2}"></i>${meas === 'exec' ? (by === 'day' ? 'Execution (planned tasks done)' : 'Execution (12 Week Year score)') : by === 'day' ? 'Deep work hours' : 'Deep work hours per logged day'}</div>${line(show, 'y', C2, max, fy)}</div>
+      <div><div class="lt-ct">Each dot is one ${by}</div>${scatter(full, c, yMax(full))}</div></div>
+      ${rows.length ? `<div class="lt-tw"><table class="lt-tb"><thead><tr><th>Lever</th><th>Done</th><th>${yLab()} with</th><th>Without</th><th>Difference</th></tr></thead><tbody>${rows.map(({ name, s }) => `<tr><td>${esc(name)}</td><td>${s.a} of ${s.a + s.b}</td><td>${s.ma === null ? '–' : fy(s.ma)}</td><td>${s.mb === null ? '–' : fy(s.mb)}</td><td>${s.d === undefined ? 'Not enough yet' : `<b>${sg(s.d)}</b> ${s.clear ? 'clear' : 'unclear'}`}</td></tr>`).join('')}</tbody></table></div>
+      <p class="idl-hint">A difference shows after ${SIDE[by]} ${unit} with the lever and ${SIDE[by]} without. “Clear” means it is bigger than normal ups and downs. With this many levers, one can still look clear by chance, and a link does not prove the lever caused it.${by === 'week' ? ' A daily lever counts for a week when it was ticked on at least half of the days logged.' : ''}</p>` : ''}</div>`;
+  }
+
+  const tickBtn = (i, r, wk, off) => `<button type="button" class="lt-tick" data-t="${esc(i.id)}" data-wk="${wk ? 1 : ''}" aria-pressed="${!!(r && r.t && r.t[i.id])}" title="${esc(i.t)}" ${off ? 'disabled' : ''}><i>✓</i><span>${esc(i.name)}</span></button>`;
+  function groups(its, r, wk){ const m = new Map(); its.forEach(i => { if (!m.has(i.h)) m.set(i.h, []); m.get(i.h).push(i); }); return [...m].map(([h, a]) => `<div class="lt-grp">${h ? `<h5>${esc(h)}</h5>` : ''}${a.map(i => tickBtn(i, r, wk)).join('')}</div>`).join(''); }
+  const execText = r => { const e = execOf(r); return e === null ? '' : `<b>${e}%</b>`; };
+  function setupHtml(){
+    const { rows, gone } = linked(); let h = null;
+    const row = (r, i, g) => { const f = r.it ? r.it.f : 'off', nm = (r.it && r.it.name) || r.t; return `<div class="lt-set"><div><input data-nm="${g}${i}" value="${esc(nm)}" aria-label="Name to tick" ${f === 'off' ? 'disabled' : ''}/>${nm !== r.t ? `<small>${esc(r.t)}</small>` : ''}</div><div class="lt-seg" role="group" aria-label="How often">${[['d', 'Daily'], ['w', 'Weekly'], ['off', 'Off']].map(([v, l]) => `<button type="button" data-f="${v}" data-row="${g}${i}" aria-pressed="${f === v}" class="${f === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`; };
+    return `<div class="lt-box"><h3>Choose levers</h3><p class="lt-n" style="margin:6px 0 4px">These are the lines on your Levers &amp; Lessons page. Set how often to tick each one. You can shorten the name.</p>
+      ${rows.length ? rows.map((r, i) => (r.h !== h ? (h = r.h, `<div class="ry-h">${esc(h)}</div>`) : '') + row(r, i, 'l')).join('') : '<p class="idl-empty">Nothing on the Levers &amp; Lessons page yet.</p>'}
+      ${gone.filter(i => i.f !== 'off').length ? `<p class="idl-hint">${gone.filter(i => i.f !== 'off').map(i => '“' + esc(i.name || i.src) + '”').join(', ')} no longer appears on that page, so it is not shown. Its history is kept.</p>` : ''}</div>`;
+  }
+
+  function render(){
+    S = load(); const t = today(); if (!sel || sel === lastToday) sel = t; lastToday = t;
+    const d = active('d'), w = active('w'), mon = monday(sel), r = S.days[sel], wr = S.weeks[mon], any = d.length || w.length;
+    const ids = new Set(d.map(i => i.id)), cnt = k => { const x = S.days[k]; return x ? [...ids].filter(id => x.t && x.t[id]).length : 0; };
+    const strip = Array.from({ length: 7 }, (_, i) => { const k = add(mon, i); return `<button type="button" class="lt-day${k === sel ? ' on' : ''}${k === t ? ' today' : ''}" data-day="${k}" aria-pressed="${k === sel}" aria-label="${lab(k, { weekday: 'long', day: 'numeric', month: 'long' })}" ${k > t ? 'disabled' : ''}>${lab(k, { weekday: 'short' })}<b>${D(k).getDate()}</b><small>${S.days[k] ? cnt(k) + '/' + d.length : '–'}</small></button>`; }).join('');
+    const focus = host.contains(document.activeElement) ? ['t', 'by', 'meas', 'day', 'm', 'step', 'setup'].map(a => document.activeElement.dataset[a] !== undefined ? `[data-${a}="${CSS.escape(document.activeElement.dataset[a])}"]` : '').join('') : '';
+    host.innerHTML = `<div class="idl-wrap"><div class="idl-head"><div class="idl-title">Lever <em>tracker</em></div><button type="button" class="lt-btn" data-setup="1">${setup ? 'Done' : 'Choose levers'}</button></div>
+      ${setup || !any ? `<div style="height:16px"></div>${setupHtml()}` : `
+      <div class="lt-bar" style="margin-top:18px"><span class="lt-n">${lab(mon)} – ${lab(add(mon, 6))}</span><span><button type="button" class="lt-btn" data-step="-7" aria-label="Previous week">‹</button> <button type="button" class="lt-btn" data-step="7" aria-label="Next week" ${add(mon, 7) > t ? 'disabled' : ''}>›</button></span></div>
+      <div class="lt-days">${strip}</div>
+      <div class="lt-box"><div class="lt-bar"><h3>${sel === t ? 'Today' : lab(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</h3><span class="lt-n">${cnt(sel)} of ${d.length} done</span></div>
+        <div class="lt-cols">${groups(d, r)}</div>
+        <div class="lt-meas"><label>Tasks planned <input type="number" inputmode="numeric" min="0" max="99" data-m="plan" value="${r && r.plan != null ? r.plan : ''}"/></label><label>Tasks done <input type="number" inputmode="numeric" min="0" max="99" data-m="done" value="${r && r.done != null ? r.done : ''}"/></label><label>Deep work hours <input type="number" inputmode="decimal" min="0" max="24" step="0.25" data-m="deep" value="${r && r.deep != null ? r.deep : ''}"/></label><span>Execution <span data-exec>${execText(r) || '–'}</span></span></div></div>
+      ${w.length ? `<div class="lt-box"><div class="lt-bar"><h3>${mon === monday(t) ? 'This week' : 'That week'}</h3><span class="lt-n">${w.filter(i => wr && wr.t && wr.t[i.id]).length} of ${w.length} done</span></div><div class="lt-cols">${groups(w, wr, true)}</div></div>` : ''}
+      <div data-trends>${trends()}</div>`}</div>`;
+    if (focus) { const e = host.querySelector(focus); if (e) e.focus({ preventScroll: true }); }
+  }
+  window.renderLeverTrack = render;
+
+  const rec = (s, wk) => { const m = wk ? s.weeks : s.days, k = wk ? monday(sel) : sel, ids = active(wk ? 'w' : 'd').map(i => i.id), cur = k === (wk ? monday(today()) : today()); let r = m[k];
+    if (!r) r = m[k] = { a: ids, t: {} }; else if (cur) r.a = [...new Set([...ids, ...(r.a || []).filter(id => r.t && r.t[id])])]; return r; };
+  host.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return; const x = b.dataset;
+    if (x.setup) setup = !setup && !!(active('d').length || active('w').length);
+    else if (x.t) edit(s => { const r = rec(s, x.wk); if (r.t[x.t]) delete r.t[x.t]; else { r.t[x.t] = 1; if (!r.a.includes(x.t)) r.a.push(x.t); } });
+    else if (x.day) sel = x.day;
+    else if (x.step) { const k = add(sel, +x.step); sel = k > today() ? today() : k; }
+    else if (x.by) by = x.by; else if (x.meas) meas = x.meas;
+    else if (x.f) { setup = true; S = load(); const r = linked().rows[+x.row.slice(1)]; if (!r) return; const id = r.it && r.it.id;
+      edit(s => { const it = id && s.items.find(i => i.id === id); if (it) { it.f = x.f; it.src = r.t; it.h = r.h; } else if (x.f !== 'off') s.items.push({ id: 'lv' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), src: r.t, h: r.h, name: '', f: x.f }); }); }
+    else return;
+    render();
+  });
+  const measure = e => { const m = e.target.dataset.m; if (!m) return; const v = e.target.value === '' ? null : Math.max(0, Math.min(m === 'deep' ? 24 : 99, +e.target.value || 0));
+    edit(s => { const r = rec(s); if (v === null) delete r[m]; else r[m] = v; }); host.querySelector('[data-exec]').innerHTML = execText(S.days[sel]) || '–'; };
+  host.addEventListener('input', measure);
+  host.addEventListener('change', e => {
+    if (e.target.dataset.nm) { S = load(); const r = linked().rows[+e.target.dataset.nm.slice(1)], v = e.target.value.trim(); if (r && r.it) { const id = r.it.id; edit(s => { const it = s.items.find(i => i.id === id); if (it) it.name = v === r.t ? '' : v; }); } }
+    else if (e.target.dataset.m) host.querySelector('[data-trends]').innerHTML = trends();   // only this part, so a click that ends the typing still lands
+  });
+  // hover: read both charts at the same date
+  const tipBox = (p, text, x, y) => { let t = p.querySelector('.lt-tip'); if (!t) { t = document.createElement('div'); t.className = 'lt-tip'; p.appendChild(t); } t.style.whiteSpace = 'pre'; t.textContent = text; t.style.left = Math.max(0, Math.min(x + 12, p.clientWidth - t.offsetWidth)) + 'px'; t.style.top = Math.max(0, y - t.offsetHeight - 10) + 'px'; };
+  const clear = () => { host.querySelectorAll('.lt-tip').forEach(t => t.remove()); host.querySelectorAll('.lt-x').forEach(l => l.setAttribute('visibility', 'hidden')); };
+  const hover = e => {
+    const dot = e.target.closest && e.target.closest('[data-tip]'), box = e.target.closest && e.target.closest('[data-lines]');
+    if (dot) { clear(); const p = dot.ownerSVGElement.parentElement, r = p.getBoundingClientRect(); tipBox(p, dot.dataset.tip, e.clientX - r.left, e.clientY - r.top); }
+    else if (box) { const g = box.querySelector('svg').getBoundingClientRect(), r = box.getBoundingClientRect(), n = by === 'day' ? 30 : 13, show = points().slice(-n), i = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - g.left) / g.width * 520 - 34) / 478 * (n - 1)))), x = 34 + i * 478 / (n - 1);
+      box.querySelectorAll('.lt-x').forEach(l => { l.setAttribute('x1', x); l.setAttribute('x2', x); l.setAttribute('visibility', 'visible'); }); tipBox(box, tip(show[i]), e.clientX - r.left, e.clientY - r.top); }
+    else clear();
+  };
+  host.addEventListener('pointermove', hover); host.addEventListener('pointerdown', hover); host.addEventListener('pointerleave', clear);
+  const shown = () => host.style.display !== 'none' && !(host.contains(document.activeElement) && document.activeElement.tagName === 'INPUT');
+  window.addEventListener('storage', e => { if ((e.key === K || e.key === DOC) && shown()) render(); });
+  window.addEventListener('wy:data', () => { if (shown()) render(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && shown() && lastToday !== today()) render(); });
+})();
 </script>
 
 </body>
