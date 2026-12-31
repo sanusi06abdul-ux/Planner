@@ -82,28 +82,38 @@ button{cursor:pointer;}
 
 /* SIDEBAR */
 .sidebar{width:220px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;}
-.sidebar-logo{padding:24px 20px 16px;border-bottom:1px solid var(--border);}
-.logo-text{font-family:var(--font-display);font-size:18px;color:var(--amber);line-height:1.2;}
-.logo-sub{font-size:10px;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-top:3px;}
-.quarter-picker{position:relative;margin:12px 0 5px;}
+.sidebar-logo{padding:18px 16px 12px;}
+.quarter-picker{position:relative;margin:0 0 7px;}
 .quarter-select{width:100%;appearance:none;-webkit-appearance:none;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:9px 28px 9px 12px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;font-family:inherit;outline:none;transition:border-color 0.15s;}
 .quarter-select:hover{border-color:var(--amber);}
 .quarter-picker::after{content:'▾';position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--text3);font-size:11px;}
-.edit-start-btn{font-size:11px;color:var(--amber);background:none;border:none;padding:4px 0;cursor:pointer;font-family:inherit;text-decoration:underline;margin-top:2px;}
-.edit-start-btn:hover{opacity:0.8;}
-.add-week-btn{display:block;width:calc(100% - 24px);margin:4px 12px 8px;text-align:center;padding:7px;font-size:12px;color:var(--text3);background:none;border:1px dashed var(--border2);border-radius:6px;cursor:pointer;font-family:inherit;transition:all 0.15s;}
-.add-week-btn:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-dim2);}
+.sb-range{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#98958a;padding-left:2px;}
+.sb-edit{background:none;border:0;color:#98958a;font-size:13px;padding:4px 6px;border-radius:6px;cursor:pointer;}.sb-edit:hover{color:var(--amber);}
+.sb-nav{padding:2px 8px 0;}
+.sb-group{margin-top:2px;}
+.sb-group summary{display:flex;align-items:center;justify-content:space-between;list-style:none;padding:9px 12px;border-radius:8px;font-size:13.5px;color:var(--text2);cursor:pointer;}
+.sb-group summary::-webkit-details-marker{display:none;}
+.sb-group summary::after{content:'';width:6px;height:6px;border:solid #77746a;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .15s;margin-right:3px;}
+.sb-group[open] summary::after{transform:rotate(45deg);}
+.sb-group summary:hover{color:var(--text);background:var(--surface2);}
+.sb-group.has:not([open]) summary{color:var(--amber);}
+.sb-group .nav-item{padding-left:26px;}
+.sb-weeks-h{display:flex;align-items:center;justify-content:space-between;margin:14px 16px 0;padding:14px 4px 8px;border-top:1px solid var(--border);font-size:13px;color:#98958a;}
+.sb-weeks-h button{background:none;border:0;color:#98958a;font:400 12px var(--font-body);padding:3px 0;cursor:pointer;}.sb-weeks-h button:hover{color:var(--amber);}
+#weekNav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:0 16px;}
+.wk-cell{position:relative;height:32px;padding:0;border:1px solid transparent;border-radius:7px;background:var(--surface2);color:var(--text2);font:500 12.5px var(--font-body);cursor:pointer;overflow:hidden;}
+.wk-cell::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--wc,transparent);}
+.wk-cell:hover{color:var(--text);border-color:var(--border2);}
+.wk-cell.now{border-color:var(--amber);color:var(--text);}.wk-cell.active{background:var(--amber-dim);color:var(--amber);}
+#extraWeekNav{padding:6px 8px 0;}
 .sidebar-section{padding:16px 12px 8px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);font-weight:600;}
-.nav-item{display:flex;align-items:center;gap:10px;padding:8px 16px;color:var(--text2);font-size:13px;border:none;background:none;width:100%;text-align:left;transition:all 0.15s;position:relative;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--text2);font-size:13.5px;border:none;background:none;width:100%;text-align:left;transition:all 0.15s;position:relative;}
 .nav-item:hover{color:var(--text);background:var(--surface2);}
 .nav-item.active{color:var(--amber);background:var(--amber-dim2);}
-.nav-item.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--amber);}
-.nav-icon{width:16px;text-align:center;font-size:13px;}
 .nav-week-num{margin-left:auto;font-size:10px;background:var(--surface2);padding:1px 6px;border-radius:10px;color:var(--text3);}
 .nav-item.active .nav-week-num{background:var(--amber-dim);color:var(--amber);}
-.sidebar-footer{margin-top:auto;padding:16px;border-top:1px solid var(--border);}
-.ring-label{font-size:11px;color:var(--text3);margin-bottom:4px;}
-.ring-val{font-size:22px;font-weight:700;color:var(--amber);}
+.sidebar-footer{margin-top:auto;padding:16px 20px;display:flex;align-items:baseline;justify-content:space-between;font-size:13px;color:#98958a;}
+.sidebar-footer b{font-size:15px;font-weight:600;}
 
 /* MAIN */
 .main{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
@@ -827,6 +837,7 @@ tr:hover .measure-del{opacity:1;}
   /* 12 Week Year: sidebar becomes a slide-out menu */
   #wy-panel .sidebar{position:fixed;top:46px;left:0;bottom:0;width:272px;max-width:86vw;z-index:60;transform:translateX(-105%);transition:transform .22s ease;box-shadow:12px 0 32px rgba(0,0,0,.5);}
   #wy-panel.drawer-open .sidebar{transform:none;}
+  .wk-cell{height:40px;}.sb-group summary,.sb-nav .nav-item{padding-top:12px;padding-bottom:12px;}
   #wy-panel.drawer-open .wy-backdrop{display:block;position:fixed;inset:46px 0 0 0;background:rgba(0,0,0,.55);z-index:55;}
   .wy-drawer-btn{display:flex;align-items:center;gap:8px;margin:10px 14px 0;padding:8px 12px;align-self:flex-start;background:var(--surface);border:1px solid var(--border2);border-radius:8px;color:var(--text2);font-family:var(--font-body);font-size:13px;cursor:pointer;}
   .wy-drawer-btn:hover{color:var(--amber);border-color:var(--amber);}
@@ -899,7 +910,6 @@ tr:hover .measure-del{opacity:1;}
 <!-- SIDEBAR -->
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-text">12 Week Year</div>
     <div class="quarter-picker">
       <select id="quarterSelect" class="quarter-select">
         <option value="Q1">Q1 2026</option>
@@ -908,32 +918,34 @@ tr:hover .measure-del{opacity:1;}
         <option value="Q4">Q4 2026</option>
       </select>
     </div>
-    <div class="logo-sub" id="quarterRange">—</div>
-    <button class="edit-start-btn" id="editStartBtn">✎ Edit start date</button>
+    <div class="sb-range"><span id="quarterRange">—</span><button class="sb-edit" id="editStartBtn" title="Edit start date" aria-label="Edit start date">✎</button></div>
   </div>
-  <div class="sidebar-section">Main</div>
-  <button class="nav-item" data-view="ideals"><span class="nav-icon">★</span> Ideals</button>
-  <button class="nav-item" data-view="visiondoc"><span class="nav-icon">▤</span> Vision &amp; Anti-Vision</button>
-  <button class="nav-item" data-view="levers"><span class="nav-icon">△</span> Levers &amp; Lessons</button>
-  <button class="nav-item" data-view="levertrack"><span class="nav-icon">✓</span> Lever Tracker</button>
-  <button class="nav-item" data-view="roadmap"><span class="nav-icon">➜</span> Roadmap</button>
-  <button class="nav-item" data-view="yeargoals"><span class="nav-icon">◉</span> Yearly Goals</button>
-  <button class="nav-item" data-view="yearreview"><span class="nav-icon">◐</span> Year Review</button>
-  <button class="nav-item" data-view="overview"><span class="nav-icon">◈</span> Overview</button>
-  <button class="nav-item" data-view="vision"><span class="nav-icon">◎</span> Vision &amp; Goals</button>
-  <button class="nav-item" data-view="monthly"><span class="nav-icon">◷</span> Monthly Goals</button>
-  <div class="sidebar-section">Weeks</div>
+  <nav class="sb-nav" aria-label="Planner pages">
+    <button class="nav-item" id="navThisWeek">This week</button>
+    <button class="nav-item" data-view="levertrack">Lever Tracker</button>
+    <button class="nav-item" data-view="overview">Overview</button>
+  <details class="sb-group" name="sb-group">
+    <summary>Quarter</summary>
+    <button class="nav-item" data-view="vision">Vision &amp; Goals</button>
+    <button class="nav-item" data-view="monthly">Monthly Goals</button>
+  </details>
+  <details class="sb-group" name="sb-group">
+    <summary>Year</summary>
+    <button class="nav-item" data-view="ideals">Ideals</button>
+    <button class="nav-item" data-view="yeargoals">Yearly Goals</button>
+    <button class="nav-item" data-view="roadmap">Roadmap</button>
+    <button class="nav-item" data-view="yearreview">Year Review</button>
+  </details>
+  <details class="sb-group" name="sb-group">
+    <summary>Notes</summary>
+    <button class="nav-item" data-view="visiondoc">Vision &amp; Anti-Vision</button>
+    <button class="nav-item" data-view="levers">Levers &amp; Lessons</button>
+  </details>
+  </nav>
+  <div class="sb-weeks-h"><span>Weeks</span><button id="addWeekBtn" title="Add an extra week after week 12">+ Extra week</button></div>
   <div id="weekNav"></div>
-  <div class="sidebar-section" style="display:flex;align-items:center;gap:6px;">Extra Weeks <span style="font-size:9px;background:var(--surface2);padding:1px 6px;border-radius:8px;color:var(--text3);font-weight:400;letter-spacing:0;">buffer</span></div>
   <div id="extraWeekNav"></div>
-  <button class="add-week-btn" id="addWeekBtn">+ Add week</button>
-  <div class="sidebar-footer">
-    <div class="ring-label">Overall Execution</div>
-    <div class="ring-val" id="overallScore">—</div>
-    <div style="height:3px;background:var(--border2);border-radius:2px;margin-top:8px;">
-      <div id="overallBar" style="height:3px;border-radius:2px;background:var(--amber);width:0%;transition:width 0.5s;"></div>
-    </div>
-  </div>
+  <div class="sidebar-footer"><span>Overall execution</span><b id="overallScore">—</b></div>
 </aside>
 
 <!-- MAIN -->
@@ -1841,8 +1853,9 @@ function buildSidebar() {
   for(let i=0;i<WEEKS;i++){
     const s = weekScore(i);
     const btn = document.createElement('button');
-    btn.className = 'nav-item' + (curView==='week'&&i===curWeek?' active':'');
-    btn.innerHTML = `<span class="nav-icon">${i===cIdx?'▶':'○'}</span> Week ${i+1} <span class="nav-week-num">${s!==null?s+'%':'—'}</span>`;
+    btn.className = 'wk-cell' + (curView==='week'&&i===curWeek?' active':'') + (i===cIdx?' now':'');
+    btn.textContent = i+1; btn.title = `Week ${i+1}${i===cIdx?' (this week)':''}: ${s!==null?s+'%':'no score yet'}`; btn.setAttribute('aria-label', btn.title);
+    if (s!==null) btn.style.setProperty('--wc', scoreColor(s));
     btn.addEventListener('click', ()=>{ curWeek=i; showView('week'); });
     nav.appendChild(btn);
   }
@@ -1856,17 +1869,18 @@ function buildSidebar() {
       const btn = document.createElement('button');
       btn.className = 'nav-item' + (curView==='week'&&i===curWeek?' active':'');
       const label = data.weeks[i].label || ('Week ' + (i + 1));
-      btn.innerHTML = `<span class="nav-icon">◆</span> ${escEx(label)} <span class="nav-week-num">${s!==null?s+'%':'—'}</span>`;
+      btn.innerHTML = `${escEx(label)} <span class="nav-week-num">${s!==null?s+'%':'—'}</span>`;
       btn.addEventListener('click', ()=>{ curWeek=i; showView('week'); });
       extraNav.appendChild(btn);
     }
   }
 
   document.querySelectorAll('.nav-item[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===curView&&curView!=='week'));
+  document.getElementById('navThisWeek').classList.toggle('active', curView==='week'&&curWeek===cIdx);
+  document.querySelectorAll('.sb-group').forEach(g => { const on = !!g.querySelector('.nav-item.active'); if (on && !g.classList.contains('has')) g.open = true; g.classList.toggle('has', on); });
   const ov = overall();
   document.getElementById('overallScore').textContent = ov!==null?ov+'%':'—';
   document.getElementById('overallScore').style.color = scoreColor(ov);
-  document.getElementById('overallBar').style.width = (ov||0)+'%';
 }
 
 function escEx(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -2240,6 +2254,11 @@ document.getElementById('quarterSelect').addEventListener('change', function() {
 });
 
 // Edit start date
+// This week, whichever quarter is being viewed (the overview between quarters)
+document.getElementById('navThisWeek').addEventListener('click', () => {
+  const q = quarterForDate(allData, new Date()); if (q && q !== allData.currentQuarter) switchQuarter(q);
+  const i = liveWeekIdx(); if (i < 0) { showView('overview'); return; } curWeek = i; showView('week');
+});
 document.getElementById('editStartBtn').addEventListener('click', () => {
   const cur = data.startDate;
   const input = prompt('Set start date for ' + qLabel(allData.currentQuarter) + ' (YYYY-MM-DD):', cur);
@@ -4383,7 +4402,7 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
   const close = () => panel.classList.remove('drawer-open');
   btn.addEventListener('click', () => panel.classList.toggle('drawer-open'));
   bd.addEventListener('click', close);
-  panel.querySelector('.sidebar').addEventListener('click', e => { if (e.target.closest('.nav-item')) setTimeout(close, 60); });
+  panel.querySelector('.sidebar').addEventListener('click', e => { if (e.target.closest('.nav-item,.wk-cell')) setTimeout(close, 60); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 })();
 </script>
