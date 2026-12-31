@@ -798,6 +798,20 @@ tr:hover .measure-del{opacity:1;}
 </script>
 
 <style>
+/* Vision & Anti-Vision: a white page, set like a printed CV */
+#view-visiondoc{padding:44px 24px 72px;}
+.vd-sheet{max-width:900px;margin:0 auto;background:#fff;color:#111;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:60px 68px 76px;font-family:'Times New Roman',Times,serif;font-size:18px;line-height:1.45;}
+.vd-sheet [contenteditable]{outline:none;cursor:text;caret-color:#111;overflow-wrap:anywhere;}
+
+.vd-sheet ::selection{background:#cfe0ff;color:#111;}
+.vd-title{font-size:34px;line-height:1.2;font-weight:400;text-align:center;margin:0;color:#111;font-family:inherit;}
+.vd-sub{text-align:center;font-style:italic;margin:4px 0 0;}
+.vd-h{font-size:18.5px;font-weight:700;text-transform:uppercase;margin:34px 0 0;padding-bottom:7px;border-bottom:1px solid #777;color:#111;font-family:inherit;letter-spacing:0;}
+.vd-list{list-style:disc;margin:14px 0 0;padding:0 0 0 30px;}
+.vd-list li{margin:0 0 9px;padding-left:4px;}
+.vd-sheet .vd-empty::before{content:attr(data-ph);color:#767676;pointer-events:none;}
+.vd-list.vd-empty::before{position:absolute;}
+@media (max-width:640px){#view-visiondoc{padding:14px 10px 40px;}.vd-sheet{padding:32px 20px 44px;font-size:17px;}.vd-title{font-size:28px;}.vd-list{padding-left:22px;}}
 #view-roadmap{flex:1 1 0;min-height:0;}
 #view-roadmap iframe{display:block;width:100%;height:100%;border:0;}
 /* ═══ PHONE LAYOUT ═══ */
@@ -897,6 +911,7 @@ tr:hover .measure-del{opacity:1;}
   </div>
   <div class="sidebar-section">Main</div>
   <button class="nav-item" data-view="ideals"><span class="nav-icon">★</span> Ideals</button>
+  <button class="nav-item" data-view="visiondoc"><span class="nav-icon">▤</span> Vision &amp; Anti-Vision</button>
   <button class="nav-item" data-view="roadmap"><span class="nav-icon">➜</span> Roadmap</button>
   <button class="nav-item" data-view="yeargoals"><span class="nav-icon">◉</span> Yearly Goals</button>
   <button class="nav-item" data-view="yearreview"><span class="nav-icon">◐</span> Year Review</button>
@@ -926,6 +941,8 @@ tr:hover .measure-del{opacity:1;}
   <div id="view-ideals" style="display:none;"></div>
   <!-- ROADMAP (roadmap.html, loaded the first time it is opened) -->
   <div id="view-roadmap" style="display:none;"></div>
+  <!-- VISION & ANTI-VISION (a document, filled in by its script at the end) -->
+  <div id="view-visiondoc" style="display:none;"></div>
   <div id="view-yeargoals" style="display:none;"></div>
   <div id="view-yearreview" style="display:none;"></div>
 
@@ -2447,7 +2464,7 @@ document.addEventListener('click', function(e) {
 const _origShowView = showView;
 showView = function(v) {
   ensureMonths();
-  ['overview','vision','week','monthly','ideals','roadmap','yeargoals','yearreview'].forEach(id => {
+  ['overview','vision','week','monthly','ideals','visiondoc','roadmap','yeargoals','yearreview'].forEach(id => {
     const el = document.getElementById('view-'+id); if(el) el.style.display='none';
   });
   curView = v;
@@ -2461,6 +2478,7 @@ showView = function(v) {
     if (!el.firstChild) { const f = document.createElement('iframe'); f.src = 'roadmap.html'; f.title = 'Roadmap'; el.appendChild(f); }
     const m = document.querySelector('#wy-panel .main'); if (m) m.scrollTop = 0;
   }
+  else if (v==='visiondoc' && window.renderVisionDoc) { window.renderVisionDoc(); const m = document.querySelector('#wy-panel .main'); if (m) m.scrollTop = 0; }
   else if (v==='yeargoals' && window.renderYearGoals) window.renderYearGoals();
   else if (v==='yearreview' && window.renderYearReview) window.renderYearReview();
   buildSidebar();
@@ -3419,7 +3437,7 @@ function doGet(e) {
   document.getElementById('bkImport').onclick = () => file.click();
   document.getElementById('bkCover').onclick = e => { e.stopPropagation(); menu.classList.remove('open'); if (window.plannerCover) window.plannerCover.show(); };
   // Copies this device kept just before sync replaced them
-  const NAMES = { planner_habit_v1: 'Habit of the month', planner_cover_v1: 'Cover picture', powerlist_v2: 'Power List', '12wy_multi_2026': '12 Week Year', planner_deadlines_v1: 'Deadlines', planner_inspo_v1: 'Inspiration', planner_gcal_v1: 'Calendar settings' };
+  const NAMES = { planner_habit_v1: 'Habit of the month', planner_cover_v1: 'Cover picture', powerlist_v2: 'Power List', '12wy_multi_2026': '12 Week Year', planner_deadlines_v1: 'Deadlines', planner_visiondoc_v1: 'Vision & Anti-Vision', planner_inspo_v1: 'Inspiration', planner_gcal_v1: 'Calendar settings' };
   document.getElementById('bkPrev').onclick = e => {
     e.stopPropagation();
     const prev = window.plannerSync && window.plannerSync.previous ? window.plannerSync.previous() : {};
@@ -5434,6 +5452,65 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;}
   document.querySelector('.nav-item[data-view="yeargoals"]')?.addEventListener('click', () => { ygYear = null; const m = document.querySelector('#wy-panel .main'); if (m) m.scrollTop = 0; }, true);
   document.querySelector('.nav-item[data-view="ideals"]')?.addEventListener('click', () => { viewYear = null; const m = document.querySelector('#wy-panel .main'); if (m) m.scrollTop = 0; }, true);
   refreshAll();
+})();
+</script>
+
+<script>
+// ═══ VISION & ANTI-VISION ═══ one document, typed straight onto the page
+// planner_visiondoc_v1 = { title, sub, sections: [{ h, items: ['…'] }] }   (synced)
+(function(){
+  const K = 'planner_visiondoc_v1', host = document.getElementById('view-visiondoc'); if (!host) return;
+  const BLANK = { title: 'Vision & Anti-Vision', sub: '', sections: [{ h: 'Vision', items: [''] }, { h: 'Anti-Vision', items: [''] }] };
+  const load = () => { try { const v = JSON.parse(localStorage.getItem(K) || 'null'); if (v && Array.isArray(v.sections)) return v; } catch(e) {} return BLANK; };
+  const mk = (tag, cls, text, ph, label) => { const e = document.createElement(tag); e.className = cls; e.contentEditable = 'true'; e.spellcheck = true; if (text !== null) e.textContent = text || ''; e.dataset.ph = ph; e.setAttribute('role', 'textbox'); e.setAttribute('aria-label', label); return e; };
+  const clean = s => (s || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  const li = s => { const e = document.createElement('li'); if (s) e.textContent = s; else e.appendChild(document.createElement('br')); return e; };
+  const marks = () => host.querySelectorAll('[data-ph]').forEach(e => e.classList.toggle('vd-empty', !clean(e.textContent) && e.querySelectorAll('li').length < 2));
+  function render(){
+    if (host.contains(document.activeElement)) return;   // never redraw under the cursor
+    const d = load(), s = document.createElement('article'); s.className = 'vd-sheet';
+    s.append(mk('h2', 'vd-title', d.title, 'Title', 'Title'), mk('p', 'vd-sub', d.sub, 'Date', 'Date'));
+    d.sections.forEach(x => { const ul = mk('ul', 'vd-list', null, 'Write here', x.h || 'List'); ul.removeAttribute('role');
+      (x.items && x.items.length ? x.items : ['']).forEach(i => ul.appendChild(li(i))); s.append(mk('h3', 'vd-h', x.h, 'Heading', 'Heading'), ul); });
+    host.replaceChildren(s); marks();
+  }
+  window.renderVisionDoc = render;
+  function store(){
+    const items = ul => [...ul.children].map(e => clean(e.textContent)).filter(Boolean);
+    localStorage.setItem(K, JSON.stringify({ title: clean(host.querySelector('.vd-title').textContent), sub: clean(host.querySelector('.vd-sub').textContent),
+      sections: [...host.querySelectorAll('.vd-h')].map(h => ({ h: clean(h.textContent), items: items(h.nextElementSibling) })) }));
+  }
+  const caret = () => { const s = getSelection(); return s.rangeCount ? s.getRangeAt(0) : null; };
+  const curLi = () => { const r = caret(), n = r && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement); return n && n.closest('.vd-list li'); };
+  const put = (e, end) => { const r = document.createRange(); r.selectNodeContents(e); r.collapse(!end); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+  host.addEventListener('input', e => {
+    const ul = e.target.closest && e.target.closest('.vd-list');
+    if (ul) { // the list only ever holds bullets
+      [...ul.childNodes].forEach(n => { if (n.nodeName === 'LI') return; if (clean(n.textContent)) { const b = li(clean(n.textContent)); n.replaceWith(b); put(b, true); } else n.remove(); });
+      if (!ul.children.length) { const b = li(''); ul.appendChild(b); put(b); }
+    }
+    marks(); store();
+  });
+  host.addEventListener('keydown', e => {
+    e.stopPropagation(); if (e.isComposing) return;
+    const b = curLi();
+    if (e.key === 'Enter') {
+      if (!b) { e.preventDefault(); e.target.blur(); return; }
+      if (e.shiftKey || !clean(b.textContent)) e.preventDefault();       // no stray blank bullets
+    }
+    if (e.key === 'Backspace' && b && !b.previousElementSibling) {       // the first bullet stays a bullet
+      const r = caret(), pre = document.createRange(); pre.selectNodeContents(b); pre.setEnd(r.startContainer, r.startOffset);
+      if (r.collapsed && !pre.toString()) { e.preventDefault(); if (!clean(b.textContent) && b.nextElementSibling) { const n = b.nextElementSibling; b.remove(); put(n); marks(); store(); } }
+    }
+  });
+  host.addEventListener('beforeinput', e => { if (/^format/.test(e.inputType) || e.inputType === 'insertFromDrop') e.preventDefault(); });
+  host.addEventListener('paste', e => {
+    e.preventDefault(); e.stopPropagation();
+    const lines = e.clipboardData.getData('text/plain').split(/\r?\n/).map(s => s.replace(/^\s*[•●▪*-]\s+/, '')).filter(s => s.trim());
+    if (!curLi()) { document.execCommand('insertText', false, lines.join(' ')); return; }
+    lines.forEach((s, i) => { if (i) document.execCommand('insertParagraph'); document.execCommand('insertText', false, s); });
+  });
+  window.addEventListener('storage', e => { if (e.key === K && host.style.display !== 'none') render(); });
 })();
 </script>
 
